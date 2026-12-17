@@ -1,250 +1,77 @@
 .home-page {
-  padding-top: 22rpx;
+  min-height: 100vh;
+  padding: 36rpx 32rpx 48rpx;
+  background: linear-gradient(180deg, #fff8ee 0%, #fbf8f2 48%, #f7f6f2 100%);
+  color: #233936;
 }
-.home-page .section-title {
-  margin-top: 20rpx;
-  margin-bottom: 20rpx;
-  font-size: 31rpx;
+.home-content { max-width: 680px; margin: 0 auto; }
+.connection-panel {
+  display: flex; align-items: center; justify-content: space-between; gap: 12rpx;
+  margin-top: 22rpx; color: #34524f; font-size: 28rpx;
 }
-.brand-line {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  font-size: 26rpx;
-  font-weight: 650;
+.connection-panel .connection-button {
+  flex: none; margin: 0; padding: 16rpx 22rpx; color: #254945; background: #e4f0e7; font-size: 28rpx;
 }
-.brand-mark {
-  width: 42rpx;
-  height: 42rpx;
-  line-height: 42rpx;
-  text-align: center;
-  border-radius: 13rpx;
-  background: #ff7b2f;
-  color: #fff;
-  font-size: 25rpx;
-}
-.brand-label {
-  margin-left: auto;
-  font-size: 21rpx;
-  letter-spacing: 2rpx;
-  color: #a39486;
-  font-weight: 400;
-}
-.hero {
-  position: relative;
-  min-height: 340rpx;
-  margin-top: 38rpx;
-  overflow: hidden;
-}
-.hero-copy {
-  position: relative;
-  z-index: 2;
-}
-.hero-title {
-  font-size: 56rpx;
-  font-weight: 750;
-  line-height: 1.35;
-  letter-spacing: -1rpx;
-  margin: 17rpx 0;
-}
-.hero-description {
-  font-size: 25rpx;
-  color: #8c8279;
-  line-height: 1.9;
-}
-.hero-hint {
-  display: inline-flex;
-  gap: 30rpx;
-  background: #fff;
-  border: 2rpx solid #ffe2c7;
-  color: #c97439;
-  padding: 12rpx 22rpx;
-  border-radius: 40rpx;
-  margin-top: 22rpx;
-  font-size: 22rpx;
-}
-.hero-avatar {
-  position: absolute;
-  right: 24rpx;
-  top: 93rpx;
-  z-index: 1;
-  transform: rotate(8deg) scale(1.18);
-}
-.hero-orbit {
-  position: absolute;
-  right: -55rpx;
-  top: 60rpx;
-  width: 285rpx;
-  height: 285rpx;
-  border: 2rpx dashed #efc3a2;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    #ffe7c8 0%,
-    #ffe6cc50 48%,
-    transparent 65%
-  );
-}
+.home-heading { margin: 0 0 22rpx; font-size: 43rpx; font-weight: 700; line-height: 1.32; }
+.car-entry, .small-entry { position: relative; overflow: hidden; }
 .car-entry {
-  background: linear-gradient(115deg, #ff893a, #ff732a);
-  display: flex;
-  align-items: center;
-  gap: 25rpx;
-  color: #fff;
-  padding: 25rpx 25rpx;
-  border-radius: 28rpx;
-  min-height: 220rpx;
-  box-shadow: 0 12rpx 28rpx #ff8c3b26;
+  height: 286rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(112deg,#203c3b 4%,#315452 60%,#54837b 100%);
+  box-shadow: 0 10rpx 26rpx rgba(32,62,59,.12);
+  color: #fff8e9;
 }
-.entry-title {
-  font-size: 34rpx;
-  font-weight: 700;
+.hero-aura {
+  position: absolute; right: -44rpx; top: -195rpx; width: 410rpx; height: 410rpx;
+  border-radius: 50%; background: rgba(238,245,202,.07); border: 2rpx solid rgba(248,246,212,.09);
 }
-.entry-subtitle {
-  font-size: 25rpx;
-  color: #a18b76;
-  margin-top: 5rpx;
+.road-line {
+  position: absolute; width: 69%; height: 44%; right: -15%; bottom: -9%; transform: rotate(-10deg);
+  border-top: 2rpx solid rgba(230,241,205,.19); border-radius: 50%;
 }
-.car-entry .entry-subtitle {
-  color: #fff0df;
+.hero-info {
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start;
+  justify-content: center; height: 100%; width: 36%; margin-left: 36rpx;
 }
-.entry-arrow {
-  font-size: 36rpx;
-  border: 2rpx solid #ffffff70;
-  width: 52rpx;
-  height: 52rpx;
-  text-align: center;
-  line-height: 46rpx;
-  border-radius: 50%;
+.entry-title { font-size: 34rpx; line-height: 1.24; font-weight: 700; }
+.hero-info .entry-title { font-size: 49rpx; }
+.hero-action {
+  margin-top: 29rpx; padding: 9rpx 22rpx; line-height: 1.45; border-radius: 30rpx;
+  background: #ffe1ae; color: #32423b; font-weight: 650; font-size: 25rpx;
 }
-.vehicle-logo {
-  width: 100%;
-  height: 100%;
-  display: block;
-  flex-shrink: 0;
+.hero-art {
+  position: absolute; width: 62%; height: 90%; right: 1%; bottom: 0;
 }
-.vehicle-logo-large {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-}
-.vehicle-spot {
-  width: 220rpx;
-  height: 180rpx;
-  flex-shrink: 0;
-  border-radius: 50%;
-  overflow: hidden;
-}
-.vehicle-spot-car {
-  width: 210rpx;
-  height: 185rpx;
-}
-.vehicle-icon {
-  position: relative;
-  width: 106rpx;
-  height: 78rpx;
-  flex-shrink: 0;
-}
-.car-roof {
-  position: absolute;
-  left: 22rpx;
-  top: 10rpx;
-  width: 62rpx;
-  height: 38rpx;
-  background: #fff3df;
-  border-radius: 25rpx 23rpx 0 0;
-}
-.car-body {
-  position: absolute;
-  left: 5rpx;
-  top: 35rpx;
-  width: 97rpx;
-  height: 30rpx;
-  border-radius: 14rpx;
-  background: #fff;
-}
-.wheel {
-  position: absolute;
-  top: 56rpx;
-  width: 20rpx;
-  height: 20rpx;
-  border: 5rpx solid #a75a32;
-  background: #ffd1a2;
-  border-radius: 50%;
-}
-.wheel.one {
-  left: 20rpx;
-}
-.wheel.two {
-  right: 14rpx;
-}
-.entry-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20rpx;
-  margin-top: 20rpx;
-}
+.entry-grid { display: flex; gap: 18rpx; margin: 18rpx 0 30rpx; }
 .small-entry {
-  background: #fff;
-  border-radius: 25rpx;
-  padding: 22rpx 20rpx 25rpx;
-  min-height: 315rpx;
-  position: relative;
-  border: 2rpx solid #fff0de;
+  flex: 1; min-width: 0; height: 196rpx; border-radius: 25rpx; padding: 21rpx 24rpx;
+  border: 2rpx solid rgba(55,83,68,.06);
 }
-.small-entry .vehicle-spot {
-  width: 100%;
-  height: 182rpx;
-  margin-bottom: 14rpx;
+.truck-entry { background: #e4f0e7; color: #2b4e43; }
+.moto-entry { background: #f7e9d8; color: #5a4335; }
+.tile-art { position: absolute; right: 7%; bottom: 4rpx; width: 75%; height: 68%; }
+.workbench-moto { display: flex; flex-direction: column; justify-content: center; padding-left: 36rpx; }
+.workbench-moto .entry-title { font-size: 40rpx; }
+.workbench-moto .tile-art { right: 2%; height: 88%; width: 42%; }
+.moto-subtitle { font-size: 27rpx; margin-top: 12rpx; font-weight: 600; }
+.entry-pressed { opacity: .87; }
+.record-panel, .recent-session {
+  border: 2rpx solid #e7e7df; background: #fff; border-radius: 25rpx;
 }
-.small-entry .entry-title {
-  font-size: 34rpx;
-}
-.small-entry .entry-subtitle {
-  font-size: 23rpx;
-  line-height: 1.55;
-}
-.entry-mini-icon {
-  font-size: 38rpx;
-  color: #d79757;
-  width: 58rpx;
-  height: 58rpx;
-  border-radius: 16rpx;
-  background: #fff1de;
-  text-align: center;
-  line-height: 58rpx;
-  margin-bottom: 14rpx;
-}
-.teal {
-  color: #609c8c;
-  background: #eaf6ef;
-}
-.entry-corner {
-  position: absolute;
-  right: 23rpx;
-  top: 28rpx;
-  color: #bdac99;
-  font-size: 28rpx;
-}
-.service-promise {
-  display: flex;
-  justify-content: space-around;
-  font-size: 20rpx;
-  color: #ad9d8c;
-  padding: 25rpx 0;
-}
-.login-hint {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 24rpx;
-}
-.recent-session .between + .between {
-  margin-top: 18rpx;
-}
-.home-footer {
-  font-size: 21rpx;
-  color: #baa998;
-  text-align: center;
-  margin-top: 38rpx;
+.record-panel { display: flex; align-items: center; gap: 16rpx; padding: 23rpx 22rpx; margin-top: 24rpx; }
+.record-mark { display: flex; align-items: center; justify-content: center; width: 66rpx; height: 66rpx; flex: none; background: #f4f2e9; border-radius: 19rpx; }
+.paper-icon { width: 25rpx; height: 32rpx; border: 3rpx solid #687a67; border-radius: 5rpx; position: relative; }
+.paper-icon::before, .paper-icon::after { content: ''; position: absolute; left: 4rpx; top: 8rpx; width: 11rpx; height: 2rpx; background: #687a67; }
+.paper-icon::after { top: 16rpx; width: 7rpx; }
+.record-copy { flex: 1; min-width: 0; }
+.record-empty { color: #67766f; font-size: 25rpx; }
+.record-title, .home-page .section-title { font-size: 31rpx; font-weight: 700; }
+.record-panel .record-login { flex: none; width: auto; min-width: 140rpx; margin: 0; padding: 13rpx 22rpx; min-height: 70rpx; line-height: 44rpx; background: #f8eee1; color: #774526; font-size: 25rpx; border-radius: 18rpx; }
+.auth-notice { margin-top: 5rpx; color: #98502b; font-size: 23rpx; }
+.recent-session { margin-top: 14rpx; padding: 24rpx; }
+.recent-session .entry-title { font-size: 30rpx; }
+.home-footer { margin: 32rpx 0 0; text-align: center; color: #79776d; font-size: 22rpx; }
+@media (min-width: 600px) {
+  .car-entry { height: 214px; }
+  .small-entry { height: 142px; }
 }

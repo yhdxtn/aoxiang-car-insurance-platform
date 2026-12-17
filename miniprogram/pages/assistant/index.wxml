@@ -1,6 +1,19 @@
-<view wx:if="{{mode === 'demo'}}" class="demo-banner">
-  演示环境 · 不产生真实保单与支付
-</view>
+<template name="quote-identifiers">
+  <view class="quote-ref-field">
+    <view class="quote-ref-header">
+      <text>平台报价编号</text>
+      <button class="copy-ref" data-id="{{ref.id}}" data-kind="id" bindtap="copyQuoteReference">复制</button>
+    </view>
+    <text selectable class="quote-ref-value">{{ref.id}}</text>
+  </view>
+  <view class="quote-ref-field">
+    <view class="quote-ref-header">
+      <text>{{ref.supplierLabel}}</text>
+      <button wx:if="{{ref.supplierQuoteRef}}" class="copy-ref" data-id="{{ref.id}}" data-kind="supplierQuoteRef" bindtap="copyQuoteReference">复制</button>
+    </view>
+    <text selectable class="quote-ref-value">{{ref.supplierQuoteRef || '未返回'}}</text>
+  </view>
+</template>
 <view class="assistant-page">
   <view class="steps-card">
     <view class="steps">
@@ -20,8 +33,8 @@
       </view>
     </view>
     <view class="handling">
-      正在办理：{{vehicleTypeLabel}}投保
-      <text class="handling-insurer">泰康</text>
+      {{vehicleTypeLabel}} · {{session && session.orderId ? '投保申请' : (stage === 3 ? '核对投保资料' : '报价')}}
+      <text class="handling-insurer">{{selectedCarrierName}}</text>
     </view>
   </view>
   <view wx:if="{{loading}}" class="loading">正在为你准备服务…</view>
@@ -31,6 +44,10 @@
     <button class="btn-secondary" bindtap="initialize">重新进入</button>
   </view>
   <block wx:if="{{session}}">
+    <view wx:if="{{mode === 'demo'}}" class="demo-banner">
+      <text class="demo-banner-title">报价须知</text>
+      <text>本地不识别证件，请用测试图片并手动填写。模拟金额不能用于投保。</text>
+    </view>
     <view class="service-bar">
       <text class="service-status">
         <text class="online-dot"></text>
@@ -53,7 +70,7 @@
       <button
         class="btn-secondary upload-button"
         bindtap="addAttachment"
-        disabled="{{uploading || busy}}"
+        disabled="{{uploading || busy || recoveringOcrDrafts}}"
       >
         <text class="button-icon">↥</text>
         上传资料
@@ -67,9 +84,24 @@
         手动填写
       </button>
     </view>
-    <view wx:if="{{uploading}}" class="upload-status">
-      <text>资料上传中 {{uploadProgress}}%</text>
+    <button
+      wx:if="{{pendingOcrDraftCount > 0 && canSend && !session.orderId}}"
+      class="btn-secondary restore-drafts"
+      bindtap="restoreOcrDrafts"
+      loading="{{recoveringOcrDrafts}}"
+      disabled="{{recoveringOcrDrafts || busy || uploading || selectingUploadSource || quoting || quoteUncertain || submittingOrder}}"
+    >恢复识别草稿（{{pendingOcrDraftCount}}）</button>
+    <view wx:if="{{ocrRecoveryNote}}" class="upload-status">{{ocrRecoveryNote}}</view>
+    <view wx:if="{{pickerHelp}}" class="picker-help">
+      <view>{{pickerHelp.text}}</view>
+      <text wx:if="{{pickerHelp.ref}}" class="picker-ref">{{pickerHelp.ref}}</text>
+      <button wx:if="{{pickerHelp.offerAlbum && pickerHelp.sessionId === session.id && canSend}}" class="btn-secondary btn-small" bindtap="chooseAlbumInstead" disabled="{{uploading || selectingUploadSource || busy || recoveringOcrDrafts}}">改从相册选择</button>
+      <button wx:if="{{pickerHelp.settings}}" class="btn-secondary btn-small" bindtap="openPhotoSettings">打开微信系统权限</button>
+    </view>
+    <view wx:if="{{uploadNote}}" class="upload-status">
+      <text>{{uploadNote}}</text>
       <progress
+        wx:if="{{uploading && uploadProgress !== null}}"
         percent="{{uploadProgress}}"
         stroke-width="3"
         activeColor="#ff7929"
@@ -79,6 +111,9 @@
     <view wx:if="{{busy && !uploading}}" class="loading">
       正在处理，请稍候…
     </view>
+    <view wx:if="{{aiThinking}}" class="ai-thinking">
+      正在生成 AI 辅助建议…
+    </view>
     <view
       wx:for="{{messages}}"
       wx:key="id"
@@ -87,6 +122,7 @@
       <assistant-avatar wx:if="{{!item.user}}" service="{{item.service}}" />
       <view class="bubble {{item.user ? 'user-bubble' : 'assistant-bubble'}}">
         <view wx:if="{{item.service}}" class="sender-name">人工客服</view>
+        <view wx:if="{{item.aiAssistant}}" class="sender-name ai-sender">AI 辅助建议 · 仅供参考</view>
         <view class="message-text">{{item.content}}</view>
         <view
           wx:if="{{item.fileId}}"
@@ -155,7 +191,7 @@
         </button>
       </view>
     </view>
-    <view wx:if="{{isManualVehicle}}" class="manual-card">
+    <view wx:if="{{isManualVehicle}}" class="flow-card manual-card">
       <view class="manual-icon">♡</view>
       <view class="flow-title">{{vehicleTypeLabel}} · 人工专属服务</view>
       <view class="muted small">
@@ -169,9 +205,26 @@
     >
       <view class="card-title-row">
         <view class="flow-title">选择保障方案</view>
-        <text class="tag">泰康车险</text>
+        <text class="tag">{{selectedCarrierName}}</text>
       </view>
       <view class="muted small">先选方案与保额，再获取本次车辆报价。</view>
+      <view class="carrier-picker">
+        <view class="field-label">报价平台</view>
+        <picker
+          wx:if="{{carrierOptions.length > 1}}"
+          mode="selector"
+          range="{{carrierOptions}}"
+          range-key="displayName"
+          value="{{carrierIndex}}"
+          bindchange="selectCarrier"
+          disabled="{{quoting || quoteUncertain}}"
+        >
+          <view class="carrier-picker-value">{{selectedCarrierName}} <text>更换</text></view>
+        </picker>
+        <view wx:else class="carrier-picker-value">{{selectedCarrierName}}</view>
+        <view class="muted small">{{selectedCarrierHint}}</view>
+        <view wx:if="{{catalogHint}}" class="catalog-hint">{{catalogHint}}</view>
+      </view>
       <view class="plan-tabs">
         <view
           data-plan="COMPULSORY"
@@ -250,7 +303,7 @@
       <view wx:if="{{quoteUncertain}}" class="uncertain-panel">
         <view>本次报价正在核查，请先查询结果。</view>
         <view class="toolbar">
-          <button class="btn-secondary btn-small" bindtap="refresh">
+          <button class="btn-secondary btn-small" bindtap="checkQuoteResult" loading="{{checkingQuote}}" disabled="{{checkingQuote || quoting}}">
             查询报价状态
           </button>
           <button class="btn-plain btn-small" bindtap="handoff">
@@ -265,17 +318,18 @@
         loading="{{quoting}}"
         disabled="{{quoting || busy || !hasVehicle}}"
       >
-        {{quoting ? '正在获取报价…' : quote ? '按当前方案重新报价' :
-        '获取泰康报价'}}
+        {{quoting ? '正在获取报价…' : quote ? '查看或按当前方案获取报价' : '获取报价'}}
       </button>
     </view>
-    <view wx:if="{{quote}}" class="flow-card quote-card">
+    <view wx:if="{{quote && stage >= 2}}" id="quote-result" class="flow-card quote-card">
       <view class="card-title-row">
-        <view class="flow-title">泰康报价方案</view>
-        <text wx:if="{{quote.demo}}" class="tag">演示</text>
-        <text wx:else class="tag">{{quote.statusLabel}}</text>
+        <view class="flow-title">{{quote.insurerName || selectedCarrierName}}报价方案</view>
+        <text class="tag {{quote.demo ? 'demo-tag' : ''}}">{{quote.statusLabel}}</text>
       </view>
       <block wx:if="{{quote.status === 'QUOTED'}}">
+        <view wx:if="{{quote.demo}}" class="notice demo-quote-notice">
+          当前为模拟报价，仅用于流程核对；请勿作为真实保费或承保依据。
+        </view>
         <view class="premium-row">
           <view>
             <text class="premium-sign">¥</text>
@@ -285,7 +339,7 @@
         </view>
         <view class="quote-version">
           第 {{quote.revision || 1}} 版 · {{quote.formattedExpiry ?
-          quote.formattedExpiry + ' 前有效' : '以最新报价为准'}}
+          '平台确认截止 ' + quote.formattedExpiry : '以最新报价为准'}}
         </view>
         <view wx:for="{{quote.coverages}}" wx:key="name" class="coverage-row">
           <view class="grow">
@@ -310,9 +364,6 @@
             <text>¥{{quote.vehicleTax || '0.00'}}</text>
           </view>
         </view>
-        <view wx:if="{{quote.demo}}" class="demo-note">
-          当前为演示报价，不能作为真实承保金额。
-        </view>
         <view wx:if="{{quote.expired}}" class="error-box">
           报价已过期，请重新获取报价。
         </view>
@@ -320,9 +371,9 @@
           wx:if="{{stage < 3 && !session.orderId}}"
           class="btn-primary"
           bindtap="chooseQuote"
-          disabled="{{quoteUncertain || quote.expired}}"
+          disabled="{{quoting || quoteUncertain || quote.expired}}"
         >
-          选择方案，继续投保
+          {{quote.demo ? '查看模拟申请流程' : '选择方案，继续投保'}}
         </button>
       </block>
       <view wx:else class="quote-failure">
@@ -332,13 +383,28 @@
         </view>
         <button class="btn-secondary" bindtap="handoff">联系人工客服</button>
       </view>
+      <block wx:if="{{quote.reference}}">
+        <button class="quote-ref-toggle" bindtap="toggleQuoteNumber">{{expandedQuoteId === quote.id ? '收起报价编号' : '查看报价编号'}}</button>
+        <view wx:if="{{expandedQuoteId === quote.id}}" class="quote-refs">
+          <template is="quote-identifiers" data="{{ref: quote.reference}}" />
+        </view>
+      </block>
+    </view>
+    <view wx:if="{{quoteHistoryRefs.length > 1 || (quoteHistoryRefs.length && (!quote || stage === 1))}}" class="flow-card quote-history-card">
+      <button class="quote-history-toggle" bindtap="toggleQuoteHistory">{{showQuoteHistory ? '收起报价历史' : '查看报价历史'}}（{{quoteHistoryRefs.length}}）</button>
+      <view wx:if="{{showQuoteHistory}}">
+        <view wx:for="{{quoteHistoryRefs}}" wx:key="id" class="quote-history-item">
+          <view class="quote-ref-header"><text>{{item.revision ? '第 ' + item.revision + ' 版' : '报价记录'}}</text><text>{{item.statusLabel}}</text></view>
+          <template is="quote-identifiers" data="{{ref: item}}" />
+        </view>
+      </view>
     </view>
     <view
       wx:if="{{stage === 3 && quote && quote.status === 'QUOTED' && !session.orderId}}"
       id="confirmation-card"
       class="flow-card"
     >
-      <view class="flow-title">确认投保资料</view>
+      <view class="flow-title">{{quote.demo ? '模拟申请流程' : '确认投保资料'}}</view>
       <view class="key-value">
         <text class="key">车辆</text>
         <text class="value">{{vehicle.plateNo || vehicle.vin}}</text>
@@ -355,7 +421,10 @@
         <text class="key">方案合计</text>
         <text class="value text-link">¥{{quote.formattedPremium}}</text>
       </view>
-      <view class="notice confirmation-notice">
+      <view wx:if="{{quote.demo}}" class="notice confirmation-notice demo-quote-notice">
+        当前仅创建模拟申请记录，不会向保险公司提交，也不代表真实投保、付款或出单。
+      </view>
+      <view wx:else class="notice confirmation-notice">
         提交后由客服核对承保资料。投保申请不代表已付款或已出单，最终承保以保险公司核保结果为准。
       </view>
       <button
@@ -364,7 +433,7 @@
         disabled="{{submittingOrder || quoteUncertain || !vehicle.phone}}"
         loading="{{submittingOrder}}"
       >
-        确认并提交申请
+        {{quote.demo ? '提交模拟申请' : '确认并提交申请'}}
       </button>
       <view class="change-plan" bindtap="changePlan">返回调整方案</view>
     </view>
@@ -385,7 +454,7 @@
 <view class="composer-wrap" wx:if="{{session}}">
   <view class="composer">
     <view
-      class="composer-action plus-button {{uploading || !canSend ? 'composer-disabled' : ''}}"
+      class="composer-action plus-button {{uploading || selectingUploadSource || !canSend ? 'composer-disabled' : ''}}"
       bindtap="addAttachment"
       aria-label="上传资料"
     >
@@ -403,7 +472,7 @@
       adjust-position
     />
     <view
-      class="composer-action send-button {{!messageText || !canSend ? 'composer-disabled' : ''}}"
+      class="composer-action send-button {{!messageText ? 'send-empty' : ''}} {{!canSend ? 'composer-disabled' : ''}}"
       bindtap="sendMessage"
       aria-label="发送消息"
     >
@@ -411,39 +480,6 @@
     </view>
   </view>
   <view class="composer-safe-bottom"></view>
-</view>
-<view
-  wx:if="{{showUploadMenu}}"
-  class="upload-menu-mask"
-  bindtap="closeUploadMenu"
-  catchtouchmove="noop"
->
-  <view
-    class="upload-menu-sheet"
-    catchtap="noop"
-    aria-role="dialog"
-    aria-label="选择资料类型"
-  >
-    <view class="upload-menu-options">
-      <button
-        wx:for="{{uploadOptions}}"
-        wx:key="value"
-        class="upload-menu-item"
-        data-type="{{item.value}}"
-        bindtap="chooseUploadDocument"
-        hover-class="upload-menu-pressed"
-      >
-        {{item.label}}
-      </button>
-    </view>
-    <button
-      class="upload-menu-item upload-menu-cancel"
-      bindtap="closeUploadMenu"
-      hover-class="upload-menu-pressed"
-    >
-      取消
-    </button>
-  </view>
 </view>
 <view wx:if="{{showForm}}" class="modal-mask" bindtap="closeForm">
   <view class="form-sheet" catchtap="noop">
@@ -457,6 +493,16 @@
     <scroll-view class="form-scroll" scroll-y enhanced>
       <view class="form-inner">
         <view wx:if="{{formError}}" class="error-box">{{formError}}</view>
+        <button wx:if="{{staleDraftRevision}}" class="btn-secondary" bindtap="discardStaleDraft">舍弃旧草稿，载入最新资料</button>
+        <view wx:if="{{ocrReviewHint}}" class="notice">有图片未能确认：{{ocrReviewHint}}。请按原件核对，没有依据的字段保留为空。</view>
+        <view wx:if="{{ocrConflictRows.length}}" class="ocr-conflicts">
+          <view class="flow-title">请核对识别差异</view>
+          <view wx:for="{{ocrConflictRows}}" wx:key="key" wx:for-item="row" class="ocr-conflict">
+            <view>{{row.label}}</view>
+            <button class="btn-secondary btn-small" data-key="{{row.key}}" data-index="keep" bindtap="resolveOcr">保留表单中的值</button>
+            <button wx:for="{{row.candidates}}" wx:key="index" wx:for-item="candidate" class="btn-plain btn-small" data-key="{{row.key}}" data-index="{{candidate.index}}" bindtap="resolveOcr">使用候选 {{candidate.index + 1}}：{{candidate.label}}</button>
+          </view>
+        </view>
         <view class="field">
           <view class="field-label">车牌号（未上牌车辆请联系人工客服）</view>
           <input
@@ -600,7 +646,7 @@
         class="btn-primary"
         bindtap="saveVehicle"
         loading="{{busy}}"
-        disabled="{{busy}}"
+        disabled="{{busy || uploading || recoveringOcrDrafts || staleDraftRevision || ocrConflictRows.length}}"
       >
         保存并核对
       </button>

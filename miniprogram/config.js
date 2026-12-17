@@ -1,7 +1,13 @@
-// 局域网开发：通过服务器的管理端 Nginx 访问 Java API，不直接开放数据库或网关。
-// 正式发布前必须替换为 HTTPS request/uploadFile/downloadFile 合法域名。
+const origins = require('./api-origins')
+const { runtimeTarget } = require('./utils/api-environment')
+
 module.exports = {
-  apiBaseUrl: 'http://192.168.1.76:8088/api/v1',
+  get apiBaseUrl() {
+    return this.apiTarget.base
+  },
+  get apiTarget() {
+    return runtimeTarget(typeof wx === 'undefined' ? undefined : wx, origins)
+  },
   requestTimeout: 20000,
   quoteTimeout: 240000,
   maxImageBytes: 10 * 1024 * 1024,

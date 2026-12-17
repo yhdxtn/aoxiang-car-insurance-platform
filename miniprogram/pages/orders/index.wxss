@@ -62,8 +62,8 @@
   margin-top: 17rpx;
 }
 .demo-tag {
-  color: #ad8c4c;
-  font-size: 20rpx;
+  color: #825215;
+  background: #ffedc7;
 }
 .order-number {
   font-size: 20rpx;

@@ -90,6 +90,10 @@ Page({
     if (this.data.hasMore) this.load(false)
   },
   async load(reset) {
+    if (api.isShared() && paths[this.data.type]) {
+      wx.redirectTo({ url: '/pages/shared-history/index' })
+      return
+    }
     const type = this.data.type
     if (!paths[type] || this.data.loading || !auth.ensureLogin()) return
     const page = reset ? 1 : this.data.page + 1

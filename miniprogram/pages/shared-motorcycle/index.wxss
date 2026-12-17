@@ -1,0 +1,11 @@
+.motorcycle { max-width: 680px; margin: 0 auto; padding-bottom: calc(84rpx + env(safe-area-inset-bottom)); }
+.motorcycle .title { font-size: 32rpx; font-weight: 650; color: #254945; }
+.explain, .caption { color: #516465; }
+.line { display: flex; align-items: center; gap: 20rpx; min-height: 94rpx; border-bottom: 2rpx solid #f2f3f5; }
+.line:last-child { border-bottom: none; }
+.line input, .line textarea, .line .value { text-align: right; font-size: 28rpx; }
+.line textarea { padding: 20rpx 0; }
+.reference { word-break: break-all; }
+.command { background: #f7f7f5; color: #385350; font-size: 32rpx; border: 2rpx solid transparent; }
+.command.selected { background: #e4f0e7; color: #204541; border-color: #426c63; }
+.feedback { position: sticky; bottom: 24rpx; font-size: 28rpx; }

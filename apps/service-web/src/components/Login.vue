@@ -1,28 +1,34 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { post, saveSession } from '../api.js';
+import { isShared220, sharedLoginBody, validateSharedLogin } from '../../../shared/shared220-auth.mjs';
+import { canEnterSharedService } from '../sharedService.mjs';
 import Icon from './Icon.vue';
-defineProps({ config: Object });
+const props = defineProps({ config: Object });
 const emit = defineEmits(['login']);
+const shared = computed(() => isShared220(props.config));
 const username = ref(''),
   password = ref(''),
   error = ref(''),
   busy = ref(false);
 async function login() {
+  if (busy.value) return;
   error.value = '';
   busy.value = true;
   try {
-    const result = await post('/auth/login', {
-      username: username.value.trim(),
-      password: password.value,
-    });
-    if (!['SERVICE', 'ADMIN'].includes(result.user.role)) {
+    const result = await post('/auth/login', shared.value
+      ? sharedLoginBody(username.value, password.value)
+      : { username: username.value.trim(), password: password.value });
+    if (shared.value) validateSharedLogin(result);
+    else if (result?.backendMode === 'shared220') throw new Error('登录响应与当前服务不匹配。');
+    password.value = '';
+    if (shared.value ? !canEnterSharedService(result.user) : !['SERVICE', 'ADMIN'].includes(result.user?.role)) {
       saveSession(result);
       try {
         await post('/auth/logout', {});
       } catch {}
       saveSession(null);
-      error.value = '此账号没有客服工作台权限，请使用人工客服或管理员账号。';
+      error.value = shared.value ? '此租户账号没有获授权的客服查询功能。' : '此账号没有客服工作台权限，请使用人工客服或管理员账号。';
       return;
     }
     emit('login', result);
@@ -62,14 +68,13 @@ async function login() {
       <form class="login-form" @submit.prevent="login">
         <span class="eyebrow">CUSTOMER SERVICE</span>
         <h2>登录客服工作台</h2>
-        <p class="muted">使用人工客服或总部管理员账号登录</p>
-        <div v-if="config.mode === 'demo'" class="notice amber">演示环境 · 不用于真实承保办理</div>
+        <p class="muted">{{ shared ? '使用现有用户名和密码登录' : '使用人工客服或总部管理员账号登录' }}</p>
         <label
           >登录账号<input
             v-model="username"
             required
             autocomplete="username"
-            placeholder="输入客服账号" /></label
+            :placeholder="shared ? '输入用户名' : '输入客服账号'" /></label
         ><label
           >登录密码<input
             v-model="password"
@@ -80,7 +85,7 @@ async function login() {
         /></label>
         <p v-if="error" class="form-error">{{ error }}</p>
         <button class="button primary login-submit" :disabled="busy">
-          {{ busy ? '登录中…' : '开始接待' }}<Icon name="arrow" :size="18" />
+          {{ busy ? '登录中…' : shared ? '登录查询' : '开始接待' }}<Icon name="arrow" :size="18" />
         </button>
         <div class="login-security"><Icon name="lock" :size="14" />会话与资料按授权范围展示</div>
       </form>

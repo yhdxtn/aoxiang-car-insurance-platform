@@ -1,0 +1,8 @@
+.notice.ocr-conflicts {
+  display: block;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.ocr-conflicts p { margin: 4px 0 8px; }
+.ocr-conflicts > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ocr-conflicts .button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

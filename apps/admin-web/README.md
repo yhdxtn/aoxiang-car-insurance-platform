@@ -23,7 +23,7 @@ npm run preview
 
 ## 登录
 
-仅在后端 **demo** 模式初始化演示账号：`admin / DemoAdmin!2026`、`agent / DemoAgent!2026`。财务账号由管理员创建（demo 中若有预设财务账号，以后端 README 为准）。真实模式使用后端初始化的管理员和新增人员账号，不能套用演示账号。
+后端 **demo** 模式的 `admin`、`agent` 等演示账号使用项目根目录 `.env` 中的 `BOOTSTRAP_ADMIN_PASSWORD`。真实模式只使用单独创建的正式账号；不要使用演示凭据。
 
 登录令牌仅保存在本标签页 `sessionStorage`，退出时调用后端注销；权限失效返回 401 后清除会话。前端菜单用于交互引导，所有业务范围由后端再次验证。
 

@@ -1,4 +1,11 @@
 <script setup>
+import * as attachmentApi from './api.js';
+import { attachAndRecognize, uploadAttachment } from '../../shared/attachment-upload.mjs';
+import { candidateLabel, chooseOcr, ocrLabels, reviewOcr } from '../../shared/ocr-draft.mjs';
+import { createOcrRecovery, hasPendingOcr, mergeRecovered } from '../../shared/ocr-recovery.mjs';
+import { createVehicleReview } from '../../shared/vehicle-review.mjs';
+import '../../shared/ocr-draft.css';
+import { checkOriginalResult, reconcileAttempt, submitReviewedQuote } from "../../shared/quote-attempt.mjs";
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { get, post, put, patch, session, saveSession, query, uid } from './api.js';
 import {
@@ -19,9 +26,15 @@ import StatusBadge from './components/StatusBadge.vue';
 import EmptyState from './components/EmptyState.vue';
 import Modal from './components/Modal.vue';
 import PrivateImage from './components/PrivateImage.vue';
-const auth = ref(session()),
+import SharedWorkspace from './components/SharedWorkspace.vue';
+import { isShared220, restoreVerifiedSession, sameBackend } from '../../shared/shared220-auth.mjs';
+import { canEnterSharedService } from './sharedService.mjs';
+const touchedVehicleFields = new Set();
+const restoring = ref(false), restoredReview = ref([]), vehicleStale = ref(false);
+const auth = ref(null),
   config = ref({ mode: 'live' }),
   checking = ref(true),
+  bootError = ref(''),
   toast = ref(null),
   queue = ref('WAITING'),
   search = ref(''),
@@ -32,6 +45,7 @@ const auth = ref(session()),
   listError = ref(''),
   selected = ref(null),
   messages = ref([]),
+  messagesLoading = ref(false),
   cursor = ref(0),
   text = ref(''),
   sending = ref(false),
@@ -39,17 +53,19 @@ const auth = ref(session()),
   pollPaused = ref(false),
   connectionError = ref(''),
   agents = ref([]),
+  carrierOptions = ref([]),
   transferTo = ref(''),
   transferOpen = ref(false),
   vehicleForm = ref(null),
+  ocrConflicts = ref({}),
   quoteForm = ref(null),
   preview = ref(null),
   order = ref(null),
   orderForm = ref(null),
   showDetails = ref(false),
   passwordForm = ref(null),
-  docType = ref('DRIVING_LICENSE'),
   uploading = ref(false),
+  uploadStatus = ref(null),
   fileInput = ref(null),
   chatScroll = ref(null),
   dragActive = ref(false);
@@ -88,17 +104,44 @@ const currentQuote = computed(() =>
     (q) => q.status === 'QUOTED' && q.validUntil && new Date(q.validUntil).getTime() > Date.now(),
   ),
 );
+const quoteCarrierName = computed(
+  () =>
+    carrierOptions.value.find((item) => item.platformCode === quoteForm.value?.platformCode)
+      ?.displayName || '泰康在线',
+);
 const unknownQuote = computed(() =>
   quotes.value.some((q) => ['OUTCOME_UNKNOWN', 'PROCESSING'].includes(q.status)),
 );
+const canRestore = computed(() => editable.value && !selected.value?.orderId && !unknownQuote.value && !vehicleStale.value && hasPendingOcr(selected.value));
+const review = createVehicleReview({ get, put,
+  identity: () => ({ sid: selected.value?.id, token: attachmentApi.session()?.token }),
+  blocked: value => { vehicleStale.value = value; }, tell: message => notify(message, 'error') });
+const recovery = createOcrRecovery({
+  get,
+  context: () => ({ sid: selected.value?.id, token: attachmentApi.session()?.token, revision: selected.value?.vehicleRevision,
+    formRevision: review.revision(), allowed: canRestore.value && !working.value && !uploading.value }),
+  busy: value => { restoring.value = value; },
+  tell: message => notify(message, 'error'),
+  apply(items) {
+    editVehicle();
+    const next = mergeRecovered(items, vehicleForm.value, selected.value.vehicle, ocrConflicts.value, touchedVehicleFields, restoredReview.value);
+    vehicleForm.value = next.fields;
+    ocrConflicts.value = next.conflicts;
+    restoredReview.value = next.reviewFields;
+    review.remember(items);
+    notify('已恢复识别草稿，请对照原件核对后保存；尚未提交报价。');
+  },
+});
 const canManualApply = computed(() => canCreateManualApplication(selected.value, auth.value?.user));
 const isMotorcycle = computed(() => selected.value?.vehicleType === 'MOTORCYCLE');
 const isTruck = computed(() => selected.value?.vehicleType === 'TRUCK');
 const adminUrl = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5173';
+const shared = computed(() => isShared220(config.value));
+const requiresShared = import.meta.env.VITE_REQUIRE_SHARED220 === 'true';
 const stages = ['资料确认', '方案报价', '投保确认'];
 const poller = createVisiblePoller({
   run: async () => {
-    if (!auth.value) return;
+    if (!auth.value || shared.value) return;
     loops++;
     if (loops % 3 === 0 || !selected.value) await loadList(false);
     if (selected.value) await refreshSelected(false);
@@ -121,7 +164,7 @@ function visibility() {
   if (document.hidden) {
     poller.stop();
     selectedController?.abort();
-  } else if (auth.value && !pollPaused.value) {
+  } else if (auth.value && !shared.value && !pollPaused.value) {
     poller.start();
     void reload();
   }
@@ -131,11 +174,13 @@ async function login(value) {
   total.value = 0;
   auth.value = value;
   saveSession(value);
+  if (shared.value) return;
   await reload();
   poller.activity();
   poller.start();
 }
 async function logout() {
+  closeVehicleForm();
   poller.stop();
   selectedController?.abort();
   try {
@@ -145,16 +190,19 @@ async function logout() {
   auth.value = null;
   selected.value = null;
   messages.value = [];
+  messagesLoading.value = false;
   sessions.value = [];
   total.value = 0;
   selectionVersion++;
   readVersion++;
 }
 function unauthorized() {
+  closeVehicleForm();
   poller.stop();
   auth.value = null;
   selected.value = null;
   messages.value = [];
+  messagesLoading.value = false;
   sessions.value = [];
   total.value = 0;
   selectionVersion++;
@@ -193,6 +241,15 @@ async function changeQueue(value) {
   active();
   await loadList();
 }
+function backToQueue() {
+  closeVehicleForm();
+  selectionVersion++;
+  selectedController?.abort();
+  selectedController = null;
+  selected.value = null;
+  messagesLoading.value = false;
+  showDetails.value = false;
+}
 async function reload() {
   active();
   try {
@@ -214,6 +271,11 @@ async function scrollBottom(force = false) {
     el.scrollTop = el.scrollHeight;
 }
 async function selectSession(item) {
+  if (selected.value?.id === item.id) {
+    await refreshSelected(true).catch((e) => notify(e.message, 'error'));
+    return;
+  }
+  closeVehicleForm();
   active();
   selectionVersion++;
   const version = selectionVersion;
@@ -222,6 +284,7 @@ async function selectSession(item) {
   const controller = selectedController;
   selected.value = item;
   messages.value = [];
+  messagesLoading.value = true;
   cursor.value = 0;
   text.value = '';
   sendKey = null;
@@ -235,12 +298,19 @@ async function selectSession(item) {
     ]);
     if (version !== selectionVersion || destroyed) return;
     selected.value = s;
+    reconcileAttempt(sessionStorage, s);
     merge(m.items);
     cursor.value = m.cursor || 0;
+    messagesLoading.value = false;
     await scrollBottom(true);
     if (s.orderId) await loadOrder(s.orderId);
   } catch (e) {
-    if (version === selectionVersion && !controller.signal.aborted) notify(e.message, 'error');
+    if (version === selectionVersion && !controller.signal.aborted) {
+      connectionError.value = e.message;
+      notify(e.message, 'error');
+    }
+  } finally {
+    if (version === selectionVersion) messagesLoading.value = false;
   }
 }
 async function refreshSelected(force = false) {
@@ -261,10 +331,10 @@ async function refreshSelected(force = false) {
     selected.value = s;
     merge(m.items);
     cursor.value = m.cursor || cursor.value;
+    connectionError.value = '';
     if (m.items?.length) await scrollBottom(force);
     if (s.orderId && order.value?.id !== s.orderId) await loadOrder(s.orderId);
-    if ((s.quotes || []).some((q) => q.status === 'QUOTED'))
-      sessionStorage.removeItem('tk-quote-' + sid);
+    reconcileAttempt(sessionStorage, s);
   } catch (e) {
     if (!controller.signal.aborted && version === selectionVersion) {
       connectionError.value = e.message;
@@ -280,6 +350,7 @@ async function action(path, body = {}) {
     const sid = selected.value.id;
     const result = await post(`/sessions/${sid}/${path}`, body);
     if (path === 'transfer' && auth.value?.user.role !== 'ADMIN') {
+      closeVehicleForm();
       selectedController?.abort();
       selectionVersion++;
       selected.value = null;
@@ -342,7 +413,7 @@ async function send() {
   }
 }
 async function uploadFile(file) {
-  if (!file || !editable.value) return;
+  if (!file || !editable.value || uploading.value || working.value) return;
   const extension = (file.name?.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
   const mime =
     file.type ||
@@ -360,21 +431,19 @@ async function uploadFile(file) {
   const sid = selected.value.id;
   uploading.value = true;
   active();
+  const owner = attachmentApi.session()?.token;
+  const current = () => selected.value?.id === sid && attachmentApi.session()?.token === owner;
   try {
-    const body = new FormData();
-    body.append('file', file);
-    body.append('documentType', docType.value);
-    body.append('source', 'WEB');
-    const uploaded = await post(`/sessions/${sid}/files`, body);
-    await post(`/sessions/${sid}/messages`, {
-      content: '已上传资料',
-      clientMessageId: uid(),
-      fileId: uploaded.id,
+    await attachAndRecognize({
+      current,
+      update: (text) => { uploadStatus.value = { sid, text }; },
+      upload: (progress) => uploadAttachment(attachmentApi, sid, file, progress),
+      attach: async (fileId) => {
+        await post(`/sessions/${sid}/messages`, { content: '已上传资料', clientMessageId: uid(), fileId });
+        if (current()) await refreshSelected(true).catch(() => {});
+      },
+      recognize: (fileId) => recognize(fileId, sid),
     });
-    if (selected.value?.id === sid) await refreshSelected(true);
-    notify('资料已上传。');
-  } catch (e) {
-    notify(e.message, 'error');
   } finally {
     uploading.value = false;
   }
@@ -400,7 +469,9 @@ function dropFile(event) {
   if (file) void uploadFile(file);
 }
 function editVehicle() {
+  if (vehicleForm.value) return;
   const s = selected.value;
+  review.open(s.vehicleRevision);
   vehicleForm.value = {
     plateNo: '',
     vin: '',
@@ -412,20 +483,50 @@ function editVehicle() {
     idNumber: '',
     address: '',
     phone: '',
-    seatCount: 5,
-    useNature: s.vehicleType === 'CAR' ? '家庭自用' : '',
+    seatCount: '',
+    useNature: '',
     ...s.vehicle,
     vehicleType: s.vehicleType,
   };
 }
+function closeVehicleForm() {
+  recovery.cancel();
+  restoredReview.value = [];
+  review.clear();
+  vehicleForm.value = null;
+  ocrConflicts.value = {};
+  touchedVehicleFields.clear();
+}
+function resolveOcr(key, candidate) {
+  touchedVehicleFields.add(key);
+  const next = chooseOcr(vehicleForm.value, ocrConflicts.value, key, candidate);
+  vehicleForm.value = next.fields;
+  ocrConflicts.value = next.conflicts;
+}
+async function reloadVehicleForm() {
+  if (working.value || !vehicleStale.value) return;
+  working.value = true;
+  try {
+    const latest = await review.reload();
+    if (!latest) return;
+    closeVehicleForm();
+    selected.value = latest;
+    if (editable.value && !latest.orderId && !unknownQuote.value) editVehicle();
+    notify('已载入最新资料；请重新核对。未保存或提交报价。');
+  } finally { working.value = false; }
+}
 async function saveVehicle() {
+  if (!editable.value || !vehicleForm.value || working.value || vehicleStale.value) return;
+  if (Object.keys(ocrConflicts.value).length) return notify('请先处理资料中标记的识别差异。', 'error');
+  recovery.cancel();
   working.value = true;
   active();
   try {
-    const sid = selected.value.id;
-    const body = { ...vehicleForm.value, seatCount: Number(vehicleForm.value.seatCount) };
-    selected.value = await put(`/sessions/${sid}/vehicle`, body);
-    vehicleForm.value = null;
+    const body = { ...vehicleForm.value, seatCount: vehicleForm.value.seatCount === '' ? undefined : Number(vehicleForm.value.seatCount) };
+    const saved = await review.save(body);
+    if (!saved) return;
+    selected.value = saved;
+    closeVehicleForm();
     notify('车辆资料已保存，旧报价已失效。');
     await refreshSelected(true);
   } catch (e) {
@@ -434,36 +535,72 @@ async function saveVehicle() {
     working.value = false;
   }
 }
-async function recognize(fileId) {
-  if (!editable.value) {
+async function recognize(fileId, sid = selected.value?.id) {
+  if (working.value) return;
+  if (selected.value?.id !== sid || !editable.value) {
     notify('请先接入会话后再识别资料。', 'error');
     return;
   }
+  recovery.cancel();
   working.value = true;
+  const owner = attachmentApi.session()?.token;
+  const version = selectionVersion;
+  const current = () => selected.value?.id === sid && attachmentApi.session()?.token === owner && version === selectionVersion;
   active();
   try {
     const result = await post(
-      `/sessions/${selected.value.id}/ocr`,
+      `/sessions/${sid}/ocr`,
       { fileId },
       { timeout: 120000 },
     );
+    if (!current()) return;
     editVehicle();
-    if (result.status === 'RECOGNIZED') {
-      vehicleForm.value = {
-        ...vehicleForm.value,
-        ...result.vehicle,
-        vehicleType: selected.value.vehicleType,
-      };
+    if (result.status === 'RECOGNIZED' && result.vehicle) {
+      const reviewed = reviewOcr(vehicleForm.value, selected.value.vehicle, result.vehicle, ocrConflicts.value, touchedVehicleFields);
+      vehicleForm.value = reviewed.fields;
+      ocrConflicts.value = reviewed.conflicts;
+      review.remember([result]);
       notify('识别完成，请人工核对后保存。');
     } else notify(result.message || '需要手动填写车辆资料。', 'error');
+    await refreshSelected(true).catch(() => {});
+    return result.status === 'RECOGNIZED' && result.vehicle ? 'ready' : 'manual';
   } catch (e) {
-    notify(e.message, 'error');
+    if (current() && editable.value) {
+      editVehicle();
+      notify('资料已上传，识别未完成，可手动核对。', 'error');
+    }
+    return 'manual';
   } finally {
     working.value = false;
   }
 }
-function openQuote() {
+async function openQuote() {
+  if (!isTruck.value) {
+    try {
+      const catalog = await get('/carriers');
+      carrierOptions.value = (catalog.items || []).filter((item) => {
+        const capability = (item.capabilities || []).find(
+          (entry) => entry.vehicleType === selected.value?.vehicleType,
+        );
+        return (
+          item.enabled &&
+          item.lifecycleStatus === 'ACTIVE' &&
+          item.adapterStatus === 'READY' &&
+          item.quoteReady &&
+          capability?.status === 'READY'
+        );
+      });
+    } catch {
+      carrierOptions.value = [];
+    }
+  }
+  const previousPlatform = currentQuote.value?.platformCode;
   quoteForm.value = {
+    vehicleRevision: selected.value.vehicleRevision,
+    platformCode:
+      carrierOptions.value.find((item) => item.platformCode === previousPlatform)?.platformCode ||
+      carrierOptions.value[0]?.platformCode ||
+      'TAIKANG',
     plan: 'STANDARD',
     totalPremium: isTruck.value ? '' : undefined,
     manualNote: '',
@@ -473,32 +610,30 @@ function openQuote() {
     medicalAmount: '200000',
   };
 }
+async function checkQuote() {
+  if (working.value || !selected.value) return;
+  const q = quotes.value.find(q => ['PROCESSING','OUTCOME_UNKNOWN'].includes(q.status));
+  working.value = true;
+  try {
+    const result = await checkOriginalResult(selected.value.id, q, post, () => refreshSelected(true));
+    if (['PROCESSING','OUTCOME_UNKNOWN'].includes(result?.status)) notify('原报价尚无确定回执，未重新提交。');
+  } catch (e) { notify(e.message,'error'); }
+  finally { working.value = false; }
+}
 async function quote() {
   if (isMotorcycle.value || working.value) return;
   working.value = true;
   active();
   const sid = selected.value.id;
-  let stored;
+  const input = { ...quoteForm.value };
   try {
-    stored = JSON.parse(sessionStorage.getItem('tk-quote-' + sid) || 'null');
-  } catch {}
-  const body = { ...quoteForm.value, idempotencyKey: stored?.key || uid() };
-  if (stored && JSON.stringify(stored.body) !== JSON.stringify(quoteForm.value)) {
-    notify('上一笔请求尚未确认，不能更换方案再次提交。请先刷新或人工核实。', 'error');
-    working.value = false;
-    return;
-  }
-  sessionStorage.setItem(
-    'tk-quote-' + sid,
-    JSON.stringify({ key: body.idempotencyKey, body: quoteForm.value }),
-  );
-  try {
-    const endpoint = isTruck.value
-      ? `/sessions/${sid}/manual-quote`
-      : `/sessions/${sid}/quotes`;
-    const result = await post(endpoint, body, { timeout: 180000 });
-    if (!['OUTCOME_UNKNOWN', 'PROCESSING'].includes(result.status))
-      sessionStorage.removeItem('tk-quote-' + sid);
+    const endpoint = isTruck.value ? '/sessions/' + sid + '/manual-quote' : '/sessions/' + sid + '/quotes';
+    const result = await submitReviewedQuote({
+      storage: sessionStorage, sid, input, newKey:uid,
+      read: () => get('/sessions/' + sid, { signal: new AbortController().signal }),
+      send: body => post(endpoint, body, {timeout:240000}),
+      confirmRetry: () => confirm('查询未找到原请求。是否使用原请求编号和相同资料重试？不会新建编号。'),
+    });
     quoteForm.value = null;
     notify(
       result.status === 'QUOTED'
@@ -508,7 +643,7 @@ async function quote() {
     );
     await refreshSelected(true);
   } catch (e) {
-    if (e.status >= 400 && e.status < 500) sessionStorage.removeItem('tk-quote-' + sid);
+    if (e.code === 'VEHICLE_REVISION_CHANGED') quoteForm.value = null;
     notify(e.message, 'error');
     await refreshSelected(false).catch(() => {});
   } finally {
@@ -596,29 +731,40 @@ async function changePassword() {
     working.value = false;
   }
 }
-onMounted(async () => {
-  window.addEventListener('tk:unauthorized', unauthorized);
-  document.addEventListener('visibilitychange', visibility);
+async function connect() {
+  checking.value = true;
+  bootError.value = '';
   try {
-    config.value = await get('/public/config');
-    if (auth.value) {
-      const user = await get('/auth/me');
-      if (!['ADMIN', 'SERVICE'].includes(user.role)) {
-        await logout();
-      } else {
-        auth.value = { ...auth.value, user };
-        saveSession(auth.value);
-        await loadList();
-        poller.start();
-      }
+    const online = await get('/public/config');
+    if (!online || !['demo', 'live'].includes(online.mode) || (requiresShared && !isShared220(online)))
+      throw new Error('未连接到所配置的客服服务。');
+    config.value = online;
+    const saved = session();
+    if (saved && !sameBackend(online, saved)) { saveSession(null); return; }
+    if (!saved) return;
+    const verified = await restoreVerifiedSession(online, saved, () => get('/auth/me'));
+    if (destroyed || !verified) return;
+    if (shared.value ? !canEnterSharedService(verified.user) : !['ADMIN', 'SERVICE'].includes(verified.user.role)) {
+      await logout();
+      return;
     }
+    auth.value = verified;
+    saveSession(verified);
+    if (!shared.value) { await loadList(); poller.start(); }
   } catch (e) {
-    notify(e.message, 'error');
+    if (e.status !== 401) bootError.value = e.message;
   } finally {
     checking.value = false;
   }
+}
+onMounted(() => {
+  window.addEventListener('tk:unauthorized', unauthorized);
+  document.addEventListener('visibilitychange', visibility);
+  void connect();
 });
 onUnmounted(() => {
+  recovery.cancel();
+  review.clear();
   destroyed = true;
   poller.stop();
   selectedController?.abort();
@@ -632,7 +778,12 @@ onUnmounted(() => {
     <div class="spinner"></div>
     <p>正在连接客服工作台</p>
   </div>
+  <div v-else-if="bootError" class="boot-screen">
+    <h2>暂时无法连接</h2><p role="alert">{{ bootError }}</p>
+    <button type="button" class="button primary" @click="connect">重新连接</button>
+  </div>
   <Login v-else-if="!auth" :config="config" @login="login" />
+  <SharedWorkspace v-else-if="shared" :user="auth.user" :config="config" :admin-url="adminUrl" @logout="logout" />
   <div v-else class="service-shell" @pointerdown="active" @keydown="active">
     <aside class="service-rail">
       <a class="rail-logo" :href="adminUrl" title="管理端"><Icon name="shield" :size="27" /></a
@@ -654,26 +805,31 @@ onUnmounted(() => {
     <div class="service-main">
       <header class="service-topbar">
         <div>
+          <button
+            v-if="selected"
+            class="icon-button mobile-back"
+            aria-label="返回会话列表"
+            @click="backToQueue"
+          >
+            <Icon name="chevron" :size="17" class="rotate" />
+          </button>
           <h1>客服工作台 <span>翱翔车险</span></h1>
           <p>人工接待 · 资料核验 · 业务跟进</p>
         </div>
         <div class="service-top-actions">
-          <span class="mode-indicator" :class="config.mode">{{
-            config.mode === 'demo' ? '演示环境' : '业务环境'
-          }}</span
-          ><span class="service-presence"><i></i>{{ auth.user.name }}</span
+          <span class="service-presence"><i></i>{{ auth.user.name }}</span
           ><button class="button small" @click="reload" :disabled="loading">
             <Icon name="refresh" :size="15" />刷新
           </button>
         </div>
       </header>
-      <div v-if="config.mode === 'demo'" class="demo-banner">
-        <Icon name="info" :size="14" />演示数据，仅用于流程测试，不能作为真实保费或承保结果。
+      <div v-if="config.mode === 'demo'" class="demo-banner" role="status">
+        <b>本地模拟数据</b>：请只传测试图片并手动填写，金额不代表真实保司核价。
       </div>
       <div v-if="pollPaused" class="poll-notice">
         长时间未操作，已暂停自动刷新。<button @click="resume">恢复接待刷新</button>
       </div>
-      <div class="service-workspace">
+      <div class="service-workspace" :class="{ 'has-selection': !!selected }">
         <section class="session-list">
           <div class="queue-heading">
             <h2>会话列表</h2>
@@ -876,7 +1032,14 @@ onUnmounted(() => {
                     </div>
                   </div></div
               ></template>
-              <div v-if="!messages.length" class="loading-line">正在读取会话记录…</div>
+              <div v-if="messagesLoading" class="loading-line">正在读取会话记录…</div>
+              <div v-else-if="!messages.length && !connectionError" class="message-empty">
+                {{
+                  editable
+                    ? '暂无聊天记录，你可以发送第一条消息。'
+                    : '暂无聊天记录。接入会话后即可开始沟通。'
+                }}
+              </div>
             </div>
             <div v-if="!editable" class="readonly-composer">
               <Icon name="lock" :size="16" />{{
@@ -897,11 +1060,7 @@ onUnmounted(() => {
                   :disabled="uploading"
                 >
                   <Icon name="image" :size="21" /></button
-                ><select v-model="docType" aria-label="上传证件类型">
-                  <option value="DRIVING_LICENSE">行驶证</option>
-                  <option value="ID_CARD">身份证</option>
-                  <option value="OTHER">其他资料</option></select
-                ><span>{{ uploading ? '正在上传…' : '支持 JPG / PNG / WEBP，单张 10MB 以内' }}</span
+                ><span role="status" aria-live="polite" data-upload-status>{{ uploadStatus && uploadStatus.sid === selected?.id ? uploadStatus.text : '支持 JPG / PNG / WEBP，单张 10MB 以内' }}</span
                 ><input
                   ref="fileInput"
                   class="hidden-file"
@@ -967,6 +1126,8 @@ onUnmounted(() => {
                   <dd>{{ selected.vehicle?.[key] || '待填写' }}</dd>
                 </div>
               </dl>
+              <button v-if="canRestore && !vehicleForm" type="button" class="button block small" :disabled="restoring || working || uploading"
+                @click="recovery.recover">{{ restoring ? '正在读取草稿…' : '恢复识别草稿' }}（{{ selected.pendingOcrDraftCount }}）</button>
               <button
                 v-if="editable && !selected.orderId && !unknownQuote"
                 class="button block small"
@@ -986,6 +1147,7 @@ onUnmounted(() => {
                     ? '外部报价正在处理中，请先等待结果，暂不能登记人工申请。'
                     : '外部报价结果未知，请先核对原外部单。可登记内部人工核价申请，不会重发报价。'
                 }}
+                <button v-if="editable" type="button" class="button small" :disabled="working" @click="checkQuote">查询原报价</button>
               </div>
               <template v-if="currentQuote"
                 ><div class="quote-summary">
@@ -993,8 +1155,8 @@ onUnmounted(() => {
                     >{{
                       { COMPULSORY: '交强险方案', STANDARD: '交强 + 三者方案', FULL: '全险方案' }[
                         currentQuote.plan
-                      ] || '泰康报价'
-                    }}<span v-if="currentQuote.demo" class="demo-small">演示</span></span
+                      ] || `${currentQuote.insurerName || currentQuote.insurer || '报价'}方案`
+                    }}</span
                   ><strong>¥ {{ money(currentQuote.totalPremium) }}</strong
                   ><small>含车船税，金额以本版报价为准</small>
                 </div>
@@ -1002,7 +1164,9 @@ onUnmounted(() => {
                   <span>{{ c.name }}</span
                   ><b>¥ {{ money(c.premium) }}</b>
                 </div>
-                <p class="quote-valid">有效期至 {{ date(currentQuote.validUntil) }}</p></template
+                <p>平台报价编号：{{ currentQuote.id }}</p>
+                <p v-if="!currentQuote.demo && currentQuote.supplierQuoteRef">保司报价编号：{{ currentQuote.supplierQuoteRef }}</p>
+                <p class="quote-valid">平台确认截止：{{ date(currentQuote.validUntil) }}</p></template
               >
               <div v-else class="quote-empty">
                 <Icon name="file" :size="24" />
@@ -1024,7 +1188,7 @@ onUnmounted(() => {
                 :disabled="working"
               >
                 <Icon name="refresh" :size="15" />{{
-                  currentQuote ? '调整方案并重新报价' : '发起泰康报价'
+                  currentQuote ? '调整方案并重新报价' : '发起报价'
                 }}</button
               ><button
                 v-if="editable && currentQuote && !selected.orderId"
@@ -1044,7 +1208,7 @@ onUnmounted(() => {
               <details v-if="quotes.length" class="quote-history">
                 <summary>查看报价记录（{{ quotes.length }}）</summary>
                 <div v-for="q in quotes" :key="q.id">
-                  <StatusBadge :value="q.status" /><small>本地报价：{{ q.id }}</small
+                  <StatusBadge :value="q.status" /><small>{{ q.insurerName || q.insurer || '报价平台' }} · 本地报价：{{ q.id }}</small
                   ><small v-if="q.supplierOrderId">外部单号：{{ q.supplierOrderId }}</small
                   ><small v-if="q.supplierQuoteRef">外部报价：{{ q.supplierQuoteRef }}</small>
                   <p>{{ q.message }}</p>
@@ -1083,68 +1247,95 @@ onUnmounted(() => {
       </div>
     </div>
   </div>
-  <Modal v-if="vehicleForm" title="核对车辆与投保资料" wide @close="vehicleForm = null"
-    ><form @submit.prevent="saveVehicle">
+  <Modal v-if="vehicleForm" title="核对车辆与投保资料" wide @close="closeVehicleForm"
+    ><form @submit.prevent="saveVehicle" @input="touchedVehicleFields.add($event.target.name)" @change="touchedVehicleFields.add($event.target.name)">
       <div class="notice amber">请对照原始证件核对后保存。修改资料会使已生成的旧报价失效。</div>
+      <div v-if="vehicleStale" class="notice amber ocr-conflicts" role="alert">
+        <strong>当前表单不是最新资料，未保存。</strong><p>已保留本次填写内容。载入最新资料将放弃此表单，请先核对需要保留的手工修改。</p>
+        <button type="button" class="button small" :disabled="working" @click="reloadVehicleForm">放弃本表单并载入最新资料</button>
+      </div>
+      <button v-if="canRestore" type="button" class="button small" :disabled="restoring || working || uploading"
+        @click="recovery.recover">{{ restoring ? '正在读取草稿…' : '恢复识别草稿' }}（{{ selected.pendingOcrDraftCount }}）</button>
+      <p v-if="restoredReview.length" class="notice amber">以下字段有图片未能辨清，请对照原件核对：{{ restoredReview.map(k => ocrLabels[k]).join('、') }}。</p>
+      <div v-if="Object.keys(ocrConflicts).length" class="notice amber ocr-conflicts" role="status">
+        <b>识别结果与现有资料不同</b>
+        <p>已保留表单值。请对照原件逐项选择；选择只改草稿，不会保存或报价。</p>
+        <div v-for="(choices, key) in ocrConflicts" :key="key">
+          <strong>{{ ocrLabels[key] }}</strong>
+          <button type="button" class="button small" @click="resolveOcr(key)">保留表单值</button>
+          <button v-for="value in choices" :key="value" type="button" class="button small" @click="resolveOcr(key, value)">采用识别值：{{ candidateLabel(key, value) }}</button>
+        </div>
+      </div>
       <div class="form-grid">
-        <label>车牌号<input v-model="vehicleForm.plateNo" maxlength="20" required /></label
-        ><label>品牌型号<input v-model="vehicleForm.brandModel" maxlength="100" /></label
+        <label>车牌号<input name="plateNo" v-model="vehicleForm.plateNo" maxlength="20" required /></label
+        ><label>品牌型号<input name="brandModel" v-model="vehicleForm.brandModel" maxlength="100" /></label
         ><label class="full"
           >车架号 VIN<input
-            v-model="vehicleForm.vin"
+            name="vin" v-model="vehicleForm.vin"
             pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}"
             maxlength="17"
             placeholder="17 位车架号" /></label
-        ><label>发动机号<input v-model="vehicleForm.engineNo" maxlength="100" /></label
+        ><label>发动机号<input name="engineNo" v-model="vehicleForm.engineNo" maxlength="100" /></label
         ><label
           >核定座位数<input
-            v-model="vehicleForm.seatCount"
+            name="seatCount" v-model="vehicleForm.seatCount"
             type="number"
             min="1"
             max="100"
             step="1" /></label
-        ><label>注册日期<input v-model="vehicleForm.registerDate" type="date" /></label
-        ><label>发证日期<input v-model="vehicleForm.issueDate" type="date" /></label
-        ><label>车主姓名<input v-model="vehicleForm.ownerName" maxlength="100" required /></label
+        ><label>注册日期<input name="registerDate" v-model="vehicleForm.registerDate" type="date" /></label
+        ><label>发证日期<input name="issueDate" v-model="vehicleForm.issueDate" type="date" /></label
+        ><label>车主姓名<input name="ownerName" v-model="vehicleForm.ownerName" maxlength="100" required /></label
         ><label
           >联系电话<input
-            v-model="vehicleForm.phone"
+            name="phone" v-model="vehicleForm.phone"
             pattern="1[3-9][0-9]{9}"
             maxlength="11"
             inputmode="tel"
             required /></label
         ><label
           >使用性质<input
-            v-model="vehicleForm.useNature"
+            name="useNature" v-model="vehicleForm.useNature"
             maxlength="50"
             placeholder="请按行驶证填写" /></label
         ><label
           >车主身份证号<input
-            v-model="vehicleForm.idNumber"
+            name="idNumber" v-model="vehicleForm.idNumber"
             maxlength="18"
             pattern="[0-9]{17}[0-9Xx]" /></label
-        ><label class="full">证件地址<input v-model="vehicleForm.address" maxlength="300" /></label
+        ><label class="full">证件地址<input name="address" v-model="vehicleForm.address" maxlength="300" /></label
         ><label class="full"
           >已核实车型代码（可选）<input
-            v-model="vehicleForm.selectedModelCode"
+            name="selectedModelCode" v-model="vehicleForm.selectedModelCode"
             maxlength="100"
             placeholder="仅在保司返回车型待确认时填写"
         /></label>
       </div>
       <div class="form-actions">
-        <button type="button" class="button" @click="vehicleForm = null">取消</button
-        ><button class="button primary" :disabled="working">
+        <button type="button" class="button" @click="closeVehicleForm">取消</button
+        ><button class="button primary" :disabled="working || vehicleStale || Object.keys(ocrConflicts).length > 0">
           {{ working ? '保存中…' : '确认并保存资料' }}
         </button>
       </div>
     </form></Modal
   >
-  <Modal v-if="quoteForm" title="配置泰康报价方案" @close="quoteForm = null"
+  <Modal v-if="quoteForm" :title="`配置${quoteCarrierName}报价方案`" @close="quoteForm = null"
     ><form @submit.prevent="quote">
       <div v-if="isTruck" class="notice amber">
         货车由客服人工核价，填写核定保费后会回传给客户确认。
       </div>
       <div class="form-grid">
+        <label v-if="!isTruck" class="full"
+          >报价平台<select v-model="quoteForm.platformCode" :disabled="carrierOptions.length < 2">
+            <option
+              v-for="carrier in carrierOptions"
+              :key="carrier.platformCode"
+              :value="carrier.platformCode"
+            >{{ carrier.displayName }}</option>
+          </select></label
+        ><p v-if="!isTruck && !carrierOptions.length" class="form-help full">
+          当前组织暂无已启用的在线报价平台；未配置的渠道会转人工处理，不会生成虚假金额。
+        </p>
         <label class="full"
           >报价方案<select v-model="quoteForm.plan">
             <option value="COMPULSORY">交强险</option>

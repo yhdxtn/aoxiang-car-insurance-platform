@@ -2,6 +2,11 @@
   text-align: center;
   padding: 20rpx 10rpx 45rpx;
 }
+.demo-order-notice {
+  margin-bottom: 24rpx;
+  color: #704b16;
+  background: #fff5df;
+}
 .status-icon {
   width: 86rpx;
   height: 86rpx;

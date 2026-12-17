@@ -3,6 +3,7 @@ const auth = require('../../utils/auth')
 const fmt = require('../../utils/format')
 Page({
   data: {
+    shared: false,
     mode: '',
     loggedIn: false,
     items: [],
@@ -20,12 +21,25 @@ Page({
     ],
   },
   onShow() {
+    if (api.isShared()) {
+      this.setData({ shared: true, loggedIn: true, items: [], loading: false, hasMore: false })
+      if (!this._returning) this.openHistory()
+      else this._returning = false
+      return
+    }
+    this._returning = false
     this.setData({
+      shared: false,
       mode: wx.getStorageSync('tk.mode'),
       loggedIn: !!api.token(),
     })
     if (api.token()) this.load(true)
     else this.setData({ items: [] })
+  },
+  openHistory() {
+    if (!api.isShared() || this._returning) return
+    this._returning = true
+    wx.navigateTo({ url: '/pages/shared-history/index', fail: () => { this._returning = false } })
   },
   onPullDownRefresh() {
     this.load(true).finally(() => wx.stopPullDownRefresh())
@@ -34,7 +48,7 @@ Page({
     if (this.data.hasMore) this.load(false)
   },
   async load(reset) {
-    if (!api.token() || this.data.loading) return
+    if (!api.token() || api.isShared() || this.data.loading) return
     const app = getApp()
     const cached = app.globalData.orderCache
     if (reset && cached && Date.now() - cached.at < 30000) {
