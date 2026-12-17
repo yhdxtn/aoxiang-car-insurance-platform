@@ -4,6 +4,9 @@
     "pages/orders/index",
     "pages/me/index",
     "pages/assistant/index",
+    "pages/shared-quote/index",
+    "pages/shared-motorcycle/index",
+    "pages/shared-history/index",
     "pages/order-detail/index",
     "pages/login/index",
     "pages/info/index"
@@ -17,8 +20,8 @@
     "enablePullDownRefresh": false
   },
   "tabBar": {
-    "color": "#8b8a88",
-    "selectedColor": "#ff7526",
+    "color": "#596e66",
+    "selectedColor": "#b54d20",
     "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [

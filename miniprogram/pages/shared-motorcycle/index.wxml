@@ -1,0 +1,73 @@
+<view class="page motorcycle">
+  <view wx:if="{{!ready && busy}}" class="loading">正在核对工作台…</view>
+  <block wx:if="{{ready}}">
+    <block wx:if="{{pending || detail}}">
+      <view class="card stack">
+        <text class="heading">{{pending ? '提交结果待核实' : detail.label}}</text>
+        <text>泰康 · 普通二轮摩托车 · 交强险</text>
+        <view wx:if="{{detail}}" class="key-value">
+          <text class="key">原单编号</text><text class="value" user-select="true">{{detail.id}}</text>
+        </view>
+        <text wx:if="{{pending || detail.status === 'OUTCOME_UNKNOWN'}}" class="explain">请按原编号查询。暂未查到时请联系管理员核对，切勿重复提交。</text>
+        <text wx:elif="{{detail.status === 'PREPARING'}}" class="explain">正在准备原单，准备完成后再确认算费。</text>
+        <text wx:elif="{{detail.status === 'QUOTING'}}" class="explain">算费请求已提交，请稍后查询回执。</text>
+        <text wx:elif="{{detail.status === 'MANUAL_REVIEW'}}" class="explain">请联系管理员核对原单，本页不会自动重报。</text>
+        <block wx:elif="{{detail.status === 'QUOTED'}}">
+          <view class="between"><text>交强险</text><text>{{detail.compulsoryPremium}}</text></view>
+          <view class="between"><text>车船税</text><text>{{detail.vehicleTax}}</text></view>
+          <view class="between"><text>回执合计</text><text class="money">{{detail.totalPremium}}</text></view>
+          <text wx:if="{{detail.insurerQuoteReference}}" class="reference">保司报价号：{{detail.insurerQuoteReference}}</text>
+        </block>
+        <block wx:if="{{waiting && !pending}}">
+          <text class="explain">沿用原单资料版本 1，仅计算交强险和实际车船税。</text>
+          <button class="btn-primary" bindtap="submitCoverage" disabled="{{busy}}">确认原单并计算保费</button>
+        </block>
+        <button class="btn-plain" bindtap="refresh" disabled="{{busy}}" loading="{{busy}}">查询原报价</button>
+      </view>
+      <button wx:if="{{mayStart && !pending}}" class="btn-secondary" bindtap="independent" disabled="{{busy}}">新建独立报价</button>
+    </block>
+    <block wx:else>
+      <view class="card stack">
+        <view class="heading">{{vehicleType}}</view>
+        <text class="explain">仅限已登记的个人车辆 · 交强险</text>
+        <picker range="{{accounts}}" range-key="accountCode" disabled="{{busy || !accounts.length}}" bindchange="changeAccount">
+          <view class="field-input between">
+            <text>{{account.accountCode || (accounts.length ? '选择本人泰康摩托账号' : '暂无可用账号，请联系管理员')}}</text><text>›</text>
+          </view>
+        </picker>
+      </view>
+      <block wx:if="{{accounts.length}}">
+        <view class="card" wx:for="{{sections}}" wx:key="title" wx:for-item="section">
+          <view class="title">{{section.title}}</view>
+          <view class="line" wx:for="{{section.fields}}" wx:key="key">
+            <text class="caption">{{item.label}}</text>
+            <picker wx:if="{{item.date}}" class="grow" mode="date" disabled="{{busy}}" data-key="{{item.key}}"
+              value="{{form[item.key] || ''}}" bindchange="input">
+              <view class="value">{{form[item.key] || '选择日期'}} ›</view>
+            </picker>
+            <textarea wx:elif="{{item.key === 'address'}}" class="grow" maxlength="300" auto-height="true"
+              disabled="{{busy}}" data-key="address" value="{{form.address || ''}}" placeholder="请填写完整地址" bindinput="input" />
+            <input wx:else class="grow" maxlength="300" type="{{item.type || 'text'}}" disabled="{{busy}}"
+              data-key="{{item.key}}" value="{{form[item.key] || ''}}" placeholder="{{item.optional ? '选填' : '请填写'}}" bindinput="input" />
+          </view>
+          <view wx:if="{{index === 2}}" class="line">
+            <text class="caption">车身颜色</text>
+            <picker class="grow" range="{{colors}}" range-key="name" disabled="{{busy}}" bindchange="changeColor">
+              <view class="value">{{color || '选填'}} ›</view>
+            </picker>
+          </view>
+        </view>
+        <view class="card stack">
+          <view class="title">选择原报价指令</view>
+          <view class="toolbar">
+            <button wx:for="{{commands}}" wx:key="*this" class="command {{form.commandTotal === item ? 'selected' : ''}}"
+              data-command="{{item}}" bindtap="chooseCommand" disabled="{{busy}}">{{item}}{{form.commandTotal === item ? ' ✓' : ''}}</button>
+          </view>
+          <text class="explain">选 120 且身份证地址含“村”时，按原规则免税；选 156 正常计税。指令不是保费，金额以保司回执为准。</text>
+          <button class="btn-primary" bindtap="prepare" disabled="{{busy}}" loading="{{busy}}">核对资料并准备原单</button>
+        </view>
+      </block>
+    </block>
+  </block>
+  <view wx:if="{{error}}" class="error-box feedback">{{error}}</view>
+</view>

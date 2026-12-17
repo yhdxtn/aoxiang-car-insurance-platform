@@ -137,15 +137,14 @@ defineExpose({ reload });
               </td>
               <td>
                 <b>{{ o.plateNo || '待填写' }}</b
-                ><small>{{ vehicleTypes[o.vehicleType] || '—' }} · 泰康</small>
+                ><small>{{ vehicleTypes[o.vehicleType] || '—' }} · {{ o.insurerName || o.providerName || '待核定承保公司' }}</small>
               </td>
               <td>
                 <b>{{ o.customerName || '待填写' }}</b
                 ><small>{{ o.phone || '—' }}</small>
               </td>
               <td class="money">
-                {{ orderAmount(o.totalPremium)
-                }}<small v-if="o.demo" class="orange-text">演示报价</small>
+                {{ orderAmount(o.totalPremium) }}
               </td>
               <td><StatusBadge :value="o.status" /></td>
               <td class="right">
@@ -171,7 +170,7 @@ defineExpose({ reload });
         </div>
         <StatusBadge :value="detail.status" />
       </div>
-      <div class="notice amber" v-if="detail.demo">本订单为演示数据，不可用于真实承保。</div>
+      <div class="notice amber">保费和承保结果以保险公司最终核定为准。</div>
       <dl class="detail-grid">
         <div>
           <dt>客户姓名</dt>
@@ -203,7 +202,12 @@ defineExpose({ reload });
         </div>
         <div>
           <dt>订单渠道</dt>
-          <dd>泰康</dd>
+          <dd>
+            {{ detail.insurerName || detail.providerName || '待人工核定承保公司' }}
+            <small v-if="detail.providerName && detail.providerName !== detail.insurerName">
+              （执行平台：{{ detail.providerName }}）
+            </small>
+          </dd>
         </div>
       </dl>
       <h3 class="section-title">业务轨迹</h3>

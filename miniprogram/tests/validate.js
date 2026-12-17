@@ -47,6 +47,7 @@ for (const page of app.pages) {
     'scroll-view',
     'picker',
     'block',
+    'template',
     'progress',
     'assistant-avatar',
   ])

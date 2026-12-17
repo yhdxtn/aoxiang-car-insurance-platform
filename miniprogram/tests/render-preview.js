@@ -183,8 +183,10 @@ const vehicle = {
 const fixtures = {
   home: {
     mode: "demo",
-    loading: false,
-    error: "",
+    configState: "ready",
+    sessionState: "guest",
+    offline: false,
+    authNotice: "",
     loggedIn: false,
     sessions: [],
   },
@@ -263,8 +265,35 @@ fixtures["assistant-upload"] = {
     { value: "OTHER", label: "上传其他图片" },
   ],
 };
+const simulatedQuote = {
+  id: "synthetic-quote",
+  status: "QUOTED",
+  statusLabel: "模拟报价",
+  demo: true,
+  insurerName: "泰康在线",
+  totalPremium: "2570.00",
+  formattedPremium: "2570.00",
+  formattedExpiry: "2026-12-02 23:59",
+  revision: 1,
+  commercialPremium: "1260.00",
+  compulsoryPremium: "950.00",
+  vehicleTax: "360.00",
+  coverages: [],
+};
+fixtures["assistant-simulated-quote"] = {
+  ...fixtures.assistant,
+  stage: 2,
+  quote: simulatedQuote,
+  quoteUncertain: false,
+  vehicle: { ...vehicle, phone: "13800000000" },
+};
+fixtures["assistant-simulated-confirm"] = {
+  ...fixtures["assistant-simulated-quote"],
+  stage: 3,
+};
 for (const [name, data] of Object.entries(fixtures)) {
-  const page = name === "assistant-upload" ? "assistant" : name;
+  if (process.argv.includes("--home-only") && name !== "home") continue;
+  const page = name.startsWith("assistant") ? "assistant" : name;
   const markup = fs.readFileSync(
     path.join(root, "pages", page, "index.wxml"),
     "utf8",

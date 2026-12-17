@@ -1,0 +1,1287 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>翱翔车险报价 · 视觉检查</title><style>body{margin:0;width:390px;min-height:100vh}button,input,textarea{font-family:inherit;border:0;outline:none}button{cursor:pointer}input{outline:none}img{object-fit:contain}.native-bar{height:54px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:20px;background:#fff8ee}.native-back{font-size:29px;font-weight:400}.native-menu{font-size:15px;border:1px solid #e7e0d7;padding:5px 12px;border-radius:25px;letter-spacing:5px}body{
+  background: #fff8ee;
+  color: #252b31;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+  font-size: 14.56px;
+  line-height: 1.65;
+  --orange: #ff7526;
+  --soft: #fff0de;
+  --muted: #92979e;
+}
+view,
+text,
+button,
+input,
+textarea {
+  box-sizing: border-box;
+}
+button {
+  font-size: 14.56px;
+  font-weight: 600;
+  border-radius: 10.4px;
+  line-height: 1.5;
+  margin: 0;
+  padding: 11.96px 13px;
+}
+button::after {
+  border: none;
+}
+button[disabled] {
+  opacity: 0.46;
+}
+.btn-primary {
+  background: linear-gradient(115deg, #ff8b3f, #ff6e21);
+  color: #fff;
+}
+.btn-secondary {
+  background: #fff;
+  color: #ff7526;
+  border: 1.04px solid #ffd6b8;
+}
+.btn-plain {
+  background: #fff;
+  color: #30343a;
+  border: 1.04px solid #e9e9e8;
+}
+.btn-small {
+  padding: 6.24px 10.4px;
+  font-size: 12.48px;
+  border-radius: 7.28px;
+}
+.text-link {
+  color: #eb752d;
+}
+.muted {
+  color: #8d939b;
+}
+.small {
+  font-size: 11.96px;
+}
+.page {
+  padding: 16.64px 14.56px 26px;
+}
+.card {
+  background: #fff;
+  border-radius: 14.56px;
+  padding: 15.600000000000001px;
+  margin-bottom: 11.440000000000001px;
+}
+.heading {
+  font-size: 18.72px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.eyebrow {
+  font-size: 10.92px;
+  letter-spacing: 1.56px;
+  color: #b4835d;
+}
+.section-title {
+  font-size: 15.600000000000001px;
+  font-weight: 650;
+  margin: 16.64px 0 9.36px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9.36px;
+}
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10.4px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9.36px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.tag {
+  display: inline-block;
+  padding: 2.08px 6.76px;
+  border-radius: 5.2px;
+  background: #fff0de;
+  color: #c3843c;
+  font-size: 10.92px;
+}
+.demo-banner {
+  background: #fff0cf;
+  color: #946718;
+  text-align: center;
+  font-size: 11.440000000000001px;
+  padding: 4.68px 9.36px;
+}
+.error-box {
+  background: #fff0ed;
+  color: #bd4c36;
+  padding: 10.4px;
+  border-radius: 8.32px;
+  font-size: 13px;
+  margin: 9.36px 0;
+  word-break: break-all;
+}
+.empty {
+  padding: 36.4px 16.64px;
+  text-align: center;
+  color: #969ca3;
+}
+.empty-title {
+  color: #56606b;
+  font-size: 15.600000000000001px;
+  margin-bottom: 6.24px;
+}
+.loading {
+  padding: 20.8px;
+  text-align: center;
+  color: #a28c74;
+}
+.field {
+  margin-bottom: 11.440000000000001px;
+}
+.field-label {
+  font-size: 12.48px;
+  color: #66717e;
+  margin-bottom: 4.68px;
+}
+.field-input {
+  background: #f8f9fa;
+  border: 1.04px solid #edf0f2;
+  border-radius: 7.28px;
+  padding: 10.4px 11.440000000000001px;
+  width: 100%;
+  height: 43.68px;
+  font-size: 14.56px;
+  color: #252b31;
+}
+.textarea {
+  height: 83.2px;
+}
+.divider {
+  height: 1.04px;
+  background: #f0f1f3;
+  margin: 11.96px 0;
+}
+.key-value {
+  display: flex;
+  align-items: flex-start;
+  gap: 11.440000000000001px;
+  padding: 8.32px 0;
+  border-bottom: 1.04px solid #f3f4f6;
+}
+.key-value:last-child {
+  border-bottom: 0;
+}
+.key-value .key {
+  width: 75.4px;
+  flex-shrink: 0;
+  color: #8d949d;
+}
+.key-value .value {
+  flex: 1;
+  word-break: break-all;
+}
+.status-pill {
+  font-size: 11.440000000000001px;
+  padding: 2.6px 7.28px;
+  background: #fff1e1;
+  color: #c87932;
+  border-radius: 6.24px;
+}
+.money {
+  color: #ef7021;
+  font-size: 22.880000000000003px;
+  font-weight: 700;
+  letter-spacing: -0.52px;
+}
+.safe-bottom {
+  height: env(safe-area-inset-bottom);
+}
+.spacer {
+  height: 12.48px;
+}
+.notice {
+  font-size: 11.96px;
+  color: #9b8771;
+  line-height: 1.8;
+}
+.toolbar {
+  display: flex;
+  gap: 9.36px;
+}
+.toolbar button {
+  flex: 1;
+}
+.toast-line {
+  background: #eef8f3;
+  color: #3f8163;
+  border-radius: 7.28px;
+  padding: 7.28px 9.36px;
+  font-size: 11.96px;
+  margin: 8.32px 0;
+}
+.assistant-avatar {
+  display: block;
+  flex-shrink: 0;
+}
+.bot-avatar {
+  width: 43.68px;
+  height: 43.68px;
+  border: 1.04px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #fff, #fff0de);
+  position: relative;
+  overflow: hidden;
+}
+.bot-head {
+  position: absolute;
+  left: 6.76px;
+  top: 11.96px;
+  width: 30.16px;
+  height: 23.92px;
+  border-radius: 12.48px 12.48px 10.92px 10.92px;
+  background: linear-gradient(120deg, #fff, #e8eef1);
+  box-shadow: 0 1.56px 4.16px #bb8b5840;
+  border: 1.04px solid #fff;
+}
+.bot-face {
+  position: absolute;
+  left: 3.12px;
+  right: 3.12px;
+  top: 4.16px;
+  bottom: 3.64px;
+  background: #24313e;
+  border-radius: 8.32px;
+}
+.bot-eyes {
+  display: flex;
+  justify-content: space-between;
+  padding: 5.2px 5.2px 0;
+}
+.bot-eye {
+  width: 2.6px;
+  height: 4.16px;
+  background: #a7e9ff;
+  border-radius: 50%;
+  box-shadow: 0 0 2.6px #64d3ff;
+}
+.bot-smile {
+  position: absolute;
+  left: 9.36px;
+  bottom: 3.12px;
+  width: 3.64px;
+  height: 2.08px;
+  border-bottom: 1.04px solid #f3feff;
+  border-radius: 50%;
+}
+.bot-ear {
+  position: absolute;
+  top: 19.240000000000002px;
+  background: #ff8a32;
+  width: 5.2px;
+  height: 11.440000000000001px;
+  border-radius: 4.16px;
+}
+.bot-left {
+  left: 4.16px;
+}
+.bot-right {
+  right: 4.16px;
+}
+.bot-antenna {
+  position: absolute;
+  left: 20.8px;
+  top: 3.12px;
+  height: 10.4px;
+  width: 1.56px;
+  background: #f78c35;
+}
+.bot-antenna-dot {
+  position: absolute;
+  left: -2.08px;
+  top: 0;
+  width: 5.720000000000001px;
+  height: 5.720000000000001px;
+  background: #ff8a30;
+  border-radius: 50%;
+  border: 1.04px solid #ffb96e;
+}
+.bot-body {
+  position: absolute;
+  bottom: -6.24px;
+  left: 12.48px;
+  width: 19.76px;
+  height: 13.52px;
+  background: linear-gradient(100deg, #ffb34a, #ff7420);
+  border-radius: 9.36px;
+}
+.bot-large {
+  width: 83.2px;
+  height: 83.2px;
+  transform-origin: top left;
+}
+.bot-large .bot-head {
+  left: 13.52px;
+  top: 22.880000000000003px;
+  width: 56.160000000000004px;
+  height: 45.760000000000005px;
+  border-radius: 22.880000000000003px;
+}
+.bot-large .bot-face {
+  left: 6.24px;
+  right: 6.24px;
+  top: 8.32px;
+  bottom: 7.28px;
+  border-radius: 14.56px;
+}
+.bot-large .bot-eyes {
+  padding: 9.36px 9.36px 0;
+}
+.bot-large .bot-eye {
+  width: 5.2px;
+  height: 7.800000000000001px;
+}
+.bot-large .bot-smile {
+  left: 17.16px;
+  bottom: 6.24px;
+  width: 6.76px;
+  height: 3.64px;
+}
+.bot-large .bot-ear {
+  top: 36.4px;
+  width: 9.36px;
+  height: 20.8px;
+}
+.bot-large .bot-left {
+  left: 8.32px;
+}
+.bot-large .bot-right {
+  right: 8.32px;
+}
+.bot-large .bot-antenna {
+  left: 40.04px;
+  top: 6.24px;
+  height: 19.76px;
+  width: 2.6px;
+}
+.bot-large .bot-antenna-dot {
+  left: -3.12px;
+  width: 8.84px;
+  height: 8.84px;
+}
+.bot-large .bot-body {
+  left: 23.92px;
+  bottom: -11.440000000000001px;
+  width: 37.44px;
+  height: 24.96px;
+  border-radius: 15.600000000000001px;
+}
+.bot-service .bot-body,
+.bot-service .bot-ear,
+.bot-service .bot-antenna-dot {
+  background: #67b69a;
+}
+.bot-service {
+  background: radial-gradient(circle at 50% 40%, #fff, #def1e8);
+}
+.assistant-page {
+  padding: 10.4px 13px 0;
+  background: radial-gradient(ellipse at 10% 15%, #fffdf6, #fff8ee 60%);
+  min-height: 100vh;
+}
+.steps-card {
+  padding: 14.040000000000001px 10.4px 7.28px;
+  background: #ffffffd9;
+  border-radius: 13.52px;
+  margin-bottom: 13.52px;
+}
+.steps {
+  display: flex;
+  position: relative;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0 13.52px;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7.800000000000001px;
+  z-index: 1;
+  color: #a2a5a9;
+  font-size: 13.52px;
+  flex-shrink: 0;
+}
+.step-dot {
+  width: 15.600000000000001px;
+  height: 15.600000000000001px;
+  border-radius: 50%;
+  background: #e3e2e0;
+}
+.step.active {
+  color: #ff7626;
+}
+.active .step-dot {
+  background: linear-gradient(130deg, #ff9b38, #ff6724);
+}
+.step-line {
+  height: 2.08px;
+  background: #e3e2e0;
+  flex: 1;
+  margin: 6.76px -1.56px 0;
+  min-width: 20.8px;
+}
+.active-line {
+  background: #ffc69e;
+}
+.handling {
+  background: #fff1e1;
+  text-align: center;
+  border-radius: 10.4px;
+  padding: 5.720000000000001px;
+  margin-top: 10.4px;
+  font-size: 12.48px;
+  color: #67615b;
+}
+.handling-insurer {
+  margin-left: 7.28px;
+  font-size: 10.4px;
+  color: #c78546;
+  background: #fff9f0;
+  padding: 1.56px 6.24px;
+  border-radius: 4.16px;
+}
+.carrier-picker {
+  margin: 10.4px 0 12.48px;
+  padding: 10.4px 11.440000000000001px;
+  border: 0.52px solid #f1e2d3;
+  border-radius: 8.32px;
+  background: #fffdf9;
+}
+.carrier-picker-value {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 5.2px;
+  padding: 7.800000000000001px 9.36px;
+  color: #5d5146;
+  border-radius: 6.24px;
+  background: #fff4e8;
+  font-size: 14.040000000000001px;
+}
+.carrier-picker-value text {
+  color: #cd7441;
+  font-size: 11.440000000000001px;
+}
+.service-bar {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 11.440000000000001px;
+  color: #96918a;
+  margin: 2.6px 3.12px 12.48px;
+}
+.service-status {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4.68px;
+}
+.online-dot {
+  width: 5.2px;
+  height: 5.2px;
+  border-radius: 50%;
+  background: #75b793;
+}
+.chat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8.32px;
+  margin: 13px 0;
+}
+.bubble {
+  max-width: calc(100% - 52px);
+  padding: 12.48px 13px;
+  line-height: 1.85;
+  word-break: break-all;
+  font-size: 15.08px;
+}
+.assistant-bubble {
+  background: #fff;
+  border-radius: 13px 13px 13px 3.64px;
+}
+.user-message {
+  justify-content: flex-end;
+}
+.user-bubble {
+  background: linear-gradient(130deg, #ffd8b1, #ffcd9c);
+  border-radius: 13px 3.64px 13px 13px;
+  max-width: 76%;
+}
+.message-text {
+  white-space: pre-wrap;
+}
+.ai-thinking {
+  margin: 6.24px 0 10.4px 45.760000000000005px;
+  color: #a18a71;
+  font-size: 11.96px;
+}
+.sender-name {
+  font-size: 10.4px;
+  color: #69a28c;
+  margin-bottom: 3.12px;
+}
+.ai-sender {
+  color: #b27a43;
+}
+.intro-actions {
+  display: flex;
+  gap: 10.4px;
+  margin: 7.800000000000001px 0 15.600000000000001px 52px;
+}
+.intro-actions button {
+  flex: 1;
+  padding: 9.36px 5.2px;
+  font-size: 14.040000000000001px;
+  white-space: nowrap;
+  border-color: #ffdcc1;
+}
+.intro-actions .upload-button {
+  border-color: #ff8439;
+  color: #ff7626;
+}
+.button-icon {
+  font-size: 18.2px;
+  line-height: 1;
+  margin-right: 5.2px;
+  font-weight: 400;
+  vertical-align: middle;
+}
+.upload-status {
+  margin: 11.440000000000001px 0 11.440000000000001px 52px;
+  color: #cb8e57;
+  font-size: 11.96px;
+}
+.upload-status progress {
+  margin-top: 5.2px;
+}
+.file-preview {
+  background: #fff;
+  border-radius: 7.800000000000001px;
+  margin-top: 7.800000000000001px;
+  padding: 4.68px;
+  overflow: hidden;
+  min-width: 109.2px;
+}
+.document-image {
+  width: 130px;
+  height: 93.60000000000001px;
+  display: block;
+  background: #f6f6f4;
+  border-radius: 5.2px;
+}
+.document-placeholder {
+  background: #f0f5f7;
+  color: #93acb9;
+  width: 130px;
+  height: 85.8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  font-size: 11.96px;
+}
+.document-placeholder > text {
+  font-size: 28.6px;
+  line-height: 1.3;
+}
+.file-name {
+  font-size: 11.440000000000001px;
+  color: #968b7e;
+  text-align: center;
+  padding: 3.12px 0;
+  max-width: 130px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.flow-card {
+  margin: 14.56px 0 14.56px 46.800000000000004px;
+  background: #fff;
+  padding: 15.08px;
+  border-radius: 13.52px;
+}
+.flow-title {
+  font-size: 17.16px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 9.36px;
+  margin-bottom: 8.84px;
+}
+.vehicle-card .key-value {
+  font-size: 14.040000000000001px;
+}
+.vehicle-card .key {
+  width: 75.4px;
+}
+.card-actions {
+  margin-top: 13px;
+}
+.card-actions button {
+  font-size: 14.040000000000001px;
+  padding: 10.4px 4.16px;
+}
+.plan-tabs {
+  display: flex;
+  gap: 5.2px;
+  margin-top: 11.440000000000001px;
+}
+.plan-tab {
+  flex: 1;
+  text-align: center;
+  background: #f8f8f6;
+  border: 1.04px solid #f0f0ed;
+  color: #8a8d90;
+  border-radius: 6.76px;
+  padding: 7.800000000000001px 1.04px;
+  font-size: 11.440000000000001px;
+}
+.plan-tab.selected {
+  background: #fff1df;
+  color: #e77831;
+  border-color: #ffbf8d;
+}
+.plan-description {
+  font-size: 11.96px;
+  color: #968779;
+  padding: 10.4px 0;
+}
+.amount-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 9.36px;
+}
+.amount-grid .field-label {
+  font-size: 10.92px;
+}
+.amount-grid .field-input {
+  font-size: 13.52px;
+  height: 38.480000000000004px;
+  padding: 7.28px 8.84px;
+}
+.quote-card {
+  background: linear-gradient(150deg, #fff, #fffaf5);
+  border: 1.04px solid #ffe7d4;
+}
+.premium-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 7.28px 0;
+}
+.premium-sign {
+  color: #f37b2d;
+  font-size: 14.56px;
+  margin-right: 3.12px;
+}
+.premium-value {
+  color: #f37426;
+  font-size: 29.64px;
+  font-weight: 750;
+}
+.quote-version {
+  font-size: 10.4px;
+  color: #b09c87;
+  border-bottom: 1.04px dashed #eedecf;
+  padding-bottom: 11.440000000000001px;
+}
+.coverage-row {
+  display: flex;
+  gap: 5.2px;
+  align-items: center;
+  padding: 9.36px 0;
+  border-bottom: 1.04px solid #f2eee9;
+  font-size: 13px;
+}
+.coverage-premium {
+  font-size: 13px;
+  color: #4c5862;
+  white-space: nowrap;
+}
+.premium-breakdown {
+  padding: 10.4px 0;
+  font-size: 11.440000000000001px;
+  color: #9b8b7d;
+}
+.premium-breakdown > view {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3.64px;
+}
+.quote-failure .muted {
+  margin: 8.32px 0 11.440000000000001px;
+}
+.confirmation-notice {
+  margin: 12.48px 0;
+}
+.change-plan {
+  text-align: center;
+  font-size: 11.96px;
+  color: #a9917c;
+  padding-top: 12.48px;
+}
+.manual-card {
+  background: #fff;
+  border: 1.04px solid #e9f2e8;
+  text-align: center;
+  margin: 15.600000000000001px 0 15.600000000000001px 46.800000000000004px;
+  border-radius: 14.56px;
+  padding: 17.16px;
+}
+.manual-icon {
+  background: #eaf6ed;
+  color: #7eaf8b;
+  width: 38.480000000000004px;
+  height: 38.480000000000004px;
+  border-radius: 50%;
+  line-height: 36.4px;
+  font-size: 22.36px;
+  margin: 0 auto 8.84px;
+}
+.manual-card .muted {
+  margin-top: 7.800000000000001px;
+}
+.completed-card {
+  text-align: center;
+}
+.success-mark {
+  width: 36.4px;
+  height: 36.4px;
+  background: #eaf7ed;
+  color: #5a9f73;
+  border-radius: 50%;
+  font-size: 20.8px;
+  line-height: 36.4px;
+  margin: 0 auto 9.36px;
+}
+.completed-card .muted {
+  margin: 7.800000000000001px 0 11.440000000000001px;
+}
+.conversation-end {
+  height: 88.4px;
+}
+.composer-wrap {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #ffffffed;
+  border-top: 1.04px solid #f3ede4;
+  z-index: 30;
+  backdrop-filter: blur(7.28px);
+}
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 8.32px;
+  padding: 8.32px 14.56px 7.28px;
+  min-height: 54.08px;
+}
+.composer-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 37.44px;
+  width: 37.44px;
+  height: 37.44px;
+  padding: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+  line-height: 1;
+  transition: opacity 120ms ease;
+}
+.plus-button {
+  background: #f3f3f1;
+  border: 1.04px solid #c8cccf;
+  color: #414b54;
+}
+.plus-button text {
+  font-size: 22.36px;
+  font-weight: 300;
+  line-height: 1;
+}
+.chat-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 0;
+  height: 39.52px;
+  border: 1.04px solid #dfe2e6;
+  border-radius: 20.8px;
+  padding: 0 13px;
+  font-size: 14.040000000000001px;
+  background: #fff;
+}
+.send-button {
+  background: #ff782a;
+  color: #fff;
+  border: 1.04px solid #ff782a;
+}
+.send-empty {
+  opacity: 0.42;
+}
+.send-button text {
+  display: block;
+  font-size: 18.2px;
+  line-height: 1;
+  transform: translate(1.04px, -0.52px);
+}
+.ai-assist-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10.4px;
+  padding: 7.28px 15.600000000000001px 2.08px;
+  background: #fff;
+}
+.ai-assist-copy {
+  min-width: 0;
+}
+.ai-assist-title {
+  color: #4a4b4c;
+  font-size: 11.96px;
+  font-weight: 600;
+}
+.ai-assist-title text {
+  margin-left: 4.16px;
+  color: #a18a71;
+  font-size: 10.4px;
+  font-weight: 400;
+}
+.ai-assist-caption {
+  margin-top: 1.56px;
+  color: #9a9da1;
+  font-size: 9.88px;
+}
+.ai-assist-switch {
+  position: relative;
+  flex: 0 0 37.44px;
+  height: 20.8px;
+  border-radius: 20.8px;
+  background: #d9dcdf;
+  transition: background 160ms ease;
+}
+.ai-assist-switch-on {
+  background: #e98b4f;
+}
+.ai-assist-switch-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.ai-assist-switch-knob {
+  position: absolute;
+  top: 2.08px;
+  left: 2.08px;
+  width: 16.64px;
+  height: 16.64px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 160ms ease;
+}
+.ai-assist-switch-on .ai-assist-switch-knob {
+  transform: translateX(16.64px);
+}
+.composer-disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+.composer-safe-bottom {
+  height: env(safe-area-inset-bottom);
+  background: #ffffffed;
+}
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: #35302e60;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+}
+.form-sheet {
+  background: #fffdf8;
+  width: 100%;
+  height: 88vh;
+  border-radius: 15.600000000000001px 15.600000000000001px 0 0;
+  display: flex;
+  flex-direction: column;
+}
+.sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14.56px 16.64px;
+  border-bottom: 1.04px solid #f2ede5;
+}
+.sheet-close {
+  width: 31.200000000000003px;
+  height: 31.200000000000003px;
+  text-align: center;
+  font-size: 22.880000000000003px;
+  color: #a79e93;
+  line-height: 28.6px;
+}
+.form-scroll {
+  height: 0;
+  flex: 1;
+}
+.form-inner {
+  padding: 14.56px 16.64px;
+}
+.sheet-footer {
+  padding: 9.36px 16.64px 12.48px;
+  border-top: 1.04px solid #f2ede5;
+  background: #fff;
+}
+.picker-input {
+  line-height: 20.28px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.uncertain-panel {
+  color: #a17245;
+  background: #fff7eb;
+  padding: 10.4px;
+  border-radius: 7.28px;
+  font-size: 12.48px;
+}
+.uncertain-panel .toolbar {
+  margin-top: 9.36px;
+  gap: 6.24px;
+}
+.poll-tip {
+  color: #ad8c66;
+  text-align: center;
+  font-size: 11.96px;
+  padding: 9.36px;
+  text-decoration: underline;
+}
+.closed-notice {
+  text-align: center;
+  margin: 10.4px;
+}
+.demo-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4.16px;
+  margin: 9.36px 12.48px;
+  padding: 10.4px 12.48px;
+  border: 1.04px solid #e9b86f;
+  border-radius: 9.36px;
+  color: #674517;
+  background: #fff5df;
+  font-size: 12.48px;
+  line-height: 1.55;
+}
+.demo-banner-title {
+  font-size: 14.56px;
+  font-weight: 700;
+}
+.demo-tag {
+  color: #825215 !important;
+  background: #ffedc7 !important;
+}
+.demo-quote-notice {
+  margin-bottom: 10.4px;
+  color: #704b16;
+  background: #fff5df;
+}
+.privacy-mask {
+  position: fixed;
+  inset: 0;
+  background: #2f2a2766;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 21.84px;
+}
+.privacy-card {
+  background: #fff;
+  padding: 17.68px;
+  border-radius: 14.56px;
+  width: 100%;
+}
+.privacy-copy {
+  color: #85827d;
+  font-size: 13.52px;
+  margin: 10.4px 0;
+}
+.privacy-card .text-link {
+  font-size: 13px;
+  margin-bottom: 13.52px;
+}
+.privacy-card .toolbar button {
+  font-size: 13px;
+  padding: 9.88px 4.16px;
+}
+button{display:flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box}.assistant-avatar{flex-shrink:0}input{box-sizing:border-box}body{font-family:"Noto Sans CJK SC",sans-serif}</style></head><body><div class="native-bar"><span class="native-back">‹</span><span>翱翔车险报价</span><span class="native-menu">•••◉</span></div><div class="assistant-page">
+  <div class="steps-card">
+    <div class="steps">
+      <div class="step active">
+        <div class="step-dot"></div>
+        <span >资料确认</span>
+      </div>
+      <div class="step-line active-line"></div>
+      <div class="step active">
+        <div class="step-dot"></div>
+        <span >方案报价</span>
+      </div>
+      <div class="step-line "></div>
+      <div class="step ">
+        <div class="step-dot"></div>
+        <span >投保确认</span>
+      </div>
+    </div>
+    <div class="handling">
+      正在办理：家用车投保
+      <span class="handling-insurer"></span>
+    </div>
+  </div>
+  
+  
+  
+    <div class="demo-banner">
+      <span class="demo-banner-title">报价须知</span>
+      <span >当前金额由本地模拟服务生成，不是保险公司核价，不可用于正式投保。</span>
+    </div>
+    <div class="service-bar">
+      <span class="service-status">
+        <span class="online-dot"></span>
+        助手服务中
+      </span>
+      <div class="text-link">
+        转人工客服
+      </div>
+      <div class="text-link">刷新</div>
+    </div>
+    <div class="chat-row assistant-message">
+      <div class="assistant-avatar"><div class="bot-avatar bot-normal">
+  <div class="bot-antenna"><div class="bot-antenna-dot"></div></div>
+  <div class="bot-ear bot-left"></div>
+  <div class="bot-ear bot-right"></div>
+  <div class="bot-head">
+    <div class="bot-face">
+      <div class="bot-eyes">
+        <div class="bot-eye"></div>
+        <div class="bot-eye"></div>
+      </div>
+      <div class="bot-smile"></div>
+    </div>
+  </div>
+  <div class="bot-body"></div>
+</div></div>
+      <div class="bubble assistant-bubble">你好，我是你的车险助手。先上传行驶证，我来帮你整理车辆信息。</div>
+    </div>
+    <div class="intro-actions">
+      <button class="btn-secondary upload-button" >
+        <span class="button-icon">↥</span>
+        上传资料
+      </button>
+      <button class="btn-plain" >
+        <span class="button-icon">▤</span>
+        手动填写
+      </button>
+    </div>
+    
+    
+    
+    <div class="chat-row user-message">
+      
+      <div class="bubble user-bubble">
+        
+        
+        <div class="message-text">已上传行驶证</div>
+        <div class="file-preview">
+          
+          <div class="document-placeholder">
+            <span >▤</span>
+            <div >点击查看资料</div>
+          </div>
+          <div class="file-name">行驶证.jpg</div>
+        </div>
+      </div>
+    </div><div class="chat-row assistant-message">
+      <div class="assistant-avatar"><div class="bot-avatar bot-normal">
+  <div class="bot-antenna"><div class="bot-antenna-dot"></div></div>
+  <div class="bot-ear bot-left"></div>
+  <div class="bot-ear bot-right"></div>
+  <div class="bot-head">
+    <div class="bot-face">
+      <div class="bot-eyes">
+        <div class="bot-eye"></div>
+        <div class="bot-eye"></div>
+      </div>
+      <div class="bot-smile"></div>
+    </div>
+  </div>
+  <div class="bot-body"></div>
+</div></div>
+      <div class="bubble assistant-bubble">
+        
+        
+        <div class="message-text">车辆信息已保存，请核对后选择泰康报价方案。</div>
+        
+      </div>
+    </div>
+    
+    
+    <div class="flow-card vehicle-card">
+      <div class="card-title-row">
+        <div class="flow-title">车辆信息</div>
+        <span class="tag">请核对</span>
+      </div>
+      <div class="key-value">
+        <span class="key">车牌号</span>
+        <span class="value">云A·示例</span>
+      </div>
+      <div class="key-value">
+        <span class="key">车辆类型</span>
+        <span class="value">家用车</span>
+      </div>
+      <div class="key-value">
+        <span class="key">使用性质</span>
+        <span class="value">家庭自用</span>
+      </div>
+      <div class="key-value">
+        <span class="key">车主姓名</span>
+        <span class="value">演示用户</span>
+      </div>
+      <div class="key-value">
+        <span class="key">车架号</span>
+        <span class="value">SAMPLE00000000000</span>
+      </div>
+      <div class="toolbar card-actions">
+        <button class="btn-secondary">修改信息</button>
+        <button class="btn-primary">
+          确认并继续
+        </button>
+        
+      </div>
+    </div>
+    
+    <div id="plan-card" class="flow-card">
+      <div class="card-title-row">
+        <div class="flow-title">选择保障方案</div>
+        <span class="tag"></span>
+      </div>
+      <div class="muted small">先选方案与保额，再获取本次车辆报价。</div>
+      <div class="carrier-picker">
+        <div class="field-label">报价平台</div>
+        
+        <div class="carrier-picker-value"></div>
+        <div class="muted small"></div>
+      </div>
+      <div class="plan-tabs">
+        <div class="plan-tab ">
+          交强险
+        </div>
+        <div class="plan-tab ">
+          交强＋三者
+        </div>
+        <div class="plan-tab ">
+          全面保障
+        </div>
+      </div>
+      <div class="plan-description">
+        {{plan === 'COMPULSORY' ? '交强险及适用的车船税' : plan === 'STANDARD' ?
+        '交强险、第三者责任险等保障，不含车损险' :
+        '含车损险、交强险、第三者责任险等保障；可保项目以返回结果为准'}}
+      </div>
+      
+      
+      
+      <button class="btn-primary" >
+        
+      </button>
+    </div>
+    <div class="flow-card quote-card">
+      <div class="card-title-row">
+        <div class="flow-title">泰康在线报价方案</div>
+        <span class="tag demo-tag">模拟报价</span>
+      </div>
+      
+        <div class="notice demo-quote-notice">
+          当前为模拟报价，仅用于流程核对；请勿作为真实保费或承保依据。
+        </div>
+        <div class="premium-row">
+          <div >
+            <span class="premium-sign">¥</span>
+            <span class="premium-value">2570.00</span>
+          </div>
+          <span class="muted small">保费合计</span>
+        </div>
+        <div class="quote-version">
+          第 1 版 · {{quote.formattedExpiry ?
+          quote.formattedExpiry + ' 前有效' : '以最新报价为准'}}
+        </div>
+        
+        <div class="premium-breakdown">
+          <div >
+            商业险
+            <span >¥1260.00</span>
+          </div>
+          <div >
+            交强险
+            <span >¥950.00</span>
+          </div>
+          <div >
+            车船税
+            <span >¥360.00</span>
+          </div>
+        </div>
+        
+        <button class="btn-primary" >
+          查看模拟申请流程
+        </button>
+      
+      
+    </div>
+    
+    
+    
+    <div class="conversation-end" id="conversation-end"></div>
+  
+</div>
+<div class="composer-wrap">
+  <div class="ai-assist-control">
+    <div class="ai-assist-copy">
+      <div class="ai-assist-title">AI 辅助建议 <span >默认开启</span></div>
+      <div class="ai-assist-caption">AI会尽量遮盖常见敏感信息，请勿发送完整证件资料。照片由OCR服务单独识别，结果需人工核对</div>
+    </div>
+    <div class="ai-assist-switch  ">
+      <div class="ai-assist-switch-knob"></div>
+    </div>
+  </div>
+  <div class="composer">
+    <div class="composer-action plus-button ">
+      <span >＋</span>
+    </div>
+    <input class="chat-input" value="" placeholder="输入信息，或上传照片" maxlength="2000" >
+    <div class="composer-action send-button send-empty ">
+      <span >➤</span>
+    </div>
+  </div>
+  <div class="composer-safe-bottom"></div>
+</div>
+
+</body></html>

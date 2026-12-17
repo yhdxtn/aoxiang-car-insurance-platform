@@ -1,20 +1,17 @@
 :root {
   font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    'PingFang SC',
-    'Microsoft YaHei',
-    sans-serif;
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
   color: #273342;
-  background: #f7f8fa;
+  background: #f4f6f8;
   font-synthesis: none;
   font-weight: 400;
-  --primary: #ee702b;
-  --primary-deep: #d65f20;
-  --orange-light: #fff1e8;
-  --muted: #89939f;
+  --primary: #e96b2f;
+  --primary-deep: #d95e25;
+  --orange-light: #fff3ec;
+  --muted: #687584;
   --line: #edf0f3;
   --green: #278764;
   --red: #cf4e4c;
@@ -91,14 +88,14 @@ label {
   font-weight: 500;
 }
 small {
-  font-size: 12px;
+  font-size: 13px;
 }
 .muted {
   color: var(--muted);
 }
 .eyebrow {
-  font-size: 10px;
-  letter-spacing: 2px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
   font-weight: 700;
   color: #9a8d81;
   display: block;
@@ -112,7 +109,7 @@ small {
   padding: 10px 16px;
   border: 1px solid #e0e5eb;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 20px;
   background: white;
@@ -139,7 +136,7 @@ small {
   border: 0;
 }
 .button.small {
-  font-size: 12px;
+  font-size: 13px;
   padding: 6px 11px;
 }
 .button.danger {
@@ -163,7 +160,7 @@ small {
   align-items: center;
   gap: 6px;
   color: var(--primary);
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .text-link:hover {
@@ -185,7 +182,7 @@ small {
 }
 .mono {
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.15px;
 }
 .money {
@@ -206,10 +203,10 @@ small {
   min-height: 100vh;
 }
 .sidebar {
-  width: 238px;
+  width: 248px;
   flex-shrink: 0;
-  background: white;
-  border-right: 1px solid #edf0f3;
+  background: #fff;
+  border-right: 1px solid #e9edf1;
   position: fixed;
   inset: 0 auto 0 0;
   display: flex;
@@ -220,12 +217,12 @@ small {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 29px 26px 32px;
+  padding: 22px 20px 20px;
 }
 .brand-icon {
   width: 43px;
   height: 43px;
-  border-radius: 13px;
+  border-radius: 14px;
   background: var(--primary);
   color: white;
   display: flex;
@@ -241,51 +238,118 @@ small {
 .brand small {
   display: block;
   color: #9ba3ad;
-  font-size: 10px;
-  letter-spacing: 1px;
+  font-size: 13px;
+  letter-spacing: 0;
   margin-top: 5px;
 }
 .workspace-label {
-  margin: 0 25px 16px;
+  margin: 0 20px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 8px;
-  letter-spacing: 1.7px;
-  color: #a5adb7;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #8994a0;
 }
 .workspace-label span {
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 400;
   letter-spacing: 0;
+  color: #a7b0ba;
 }
 .sidebar nav {
-  padding: 0 14px;
+  padding: 0 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
   overflow-y: auto;
   scrollbar-width: thin;
 }
-.sidebar nav button {
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.nav-group-toggle,
+.nav-group-label {
+  min-height: 30px;
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 13px 15px;
-  border-radius: 9px;
-  color: #78828d;
-  font-size: 13px;
+  justify-content: space-between;
+  padding: 3px 12px;
+  color: #9aa4af;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.35px;
   text-align: left;
 }
-.sidebar nav button:hover {
-  background: #f9fafb;
+.nav-group-toggle {
+  cursor: pointer;
+  border-radius: 7px;
 }
-.sidebar nav button.active {
+.nav-group-toggle:hover {
+  background: #f7f8fa;
+  color: #667381;
+}
+.nav-group-toggle svg {
+  color: #aab3bd;
+  transform: rotate(90deg);
+  transition: transform 0.18s ease;
+}
+.nav-group-toggle[aria-expanded='false'] svg {
+  transform: rotate(0);
+}
+.nav-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sidebar nav button.nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: #78828d;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
+}
+.sidebar nav button.nav-link:hover {
+  background: #f7f8fa;
+  color: #4f5c6a;
+}
+.sidebar nav button.nav-link.active {
   background: var(--orange-light);
   color: var(--primary);
   font-weight: 600;
 }
+.sidebar nav button.nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--primary);
+}
+.sidebar nav button:focus-visible,
+.logout-button:focus-visible,
+.nav-group-toggle:focus-visible {
+  outline: 3px solid #e96b2f33;
+  outline-offset: 2px;
+}
 .tiny-tag {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.5px;
   border: 1px solid #eadfd6;
   padding: 2px 5px;
@@ -294,7 +358,7 @@ small {
 }
 .sidebar-bottom {
   margin-top: auto;
-  padding: 26px 20px 18px;
+  padding: 16px 16px 18px;
 }
 .channel-card {
   display: flex;
@@ -312,13 +376,13 @@ small {
   border-radius: 100%;
 }
 .channel-card b {
-  font-size: 10px;
+  font-size: 12px;
   color: #6f7c75;
   display: block;
 }
 .channel-card small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   color: #9da69f;
   margin-top: 5px;
 }
@@ -327,31 +391,35 @@ small {
   align-items: center;
   gap: 10px;
   color: #8b959f;
-  margin: 19px 8px 0;
-  font-size: 12px;
+  margin: 15px 8px 0;
+  font-size: 14px;
 }
 .main-shell {
-  margin-left: 238px;
+  margin-left: 248px;
   min-width: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 .topbar {
-  height: 82px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 72px;
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
   background: white;
-  border-bottom: 1px solid var(--line);
-  padding: 0 35px;
+  border-bottom: 1px solid #e9edf1;
+  padding: 0 32px;
   gap: 20px;
 }
 .breadcrumb {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12px;
+  font-size: 14px;
   color: #9aa3ae;
 }
 .breadcrumb strong {
@@ -362,7 +430,7 @@ small {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .topbar-divider {
   height: 25px;
@@ -383,12 +451,12 @@ small {
   height: 37px;
 }
 .user-info b {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   display: block;
 }
 .user-info span {
-  font-size: 10px;
+  font-size: 12px;
   color: #98a1ac;
   margin-top: 4px;
   display: block;
@@ -396,7 +464,7 @@ small {
 .mode-indicator {
   display: flex;
   align-items: center;
-  font-size: 10px;
+  font-size: 12px;
   gap: 5px;
   color: #699782;
   background: #f2f8f4;
@@ -415,9 +483,9 @@ small {
   color: #b69042;
 }
 .page-content {
-  padding: 34px 35px 30px;
+  padding: 30px 36px 36px;
   flex: 1;
-  max-width: 1800px;
+  max-width: 1680px;
   width: 100%;
   margin: 0 auto;
 }
@@ -426,7 +494,7 @@ small {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 13px;
   background: #fff9ed;
   color: #ad8544;
   border-bottom: 1px solid #f9efd9;
@@ -440,18 +508,18 @@ small {
   margin-bottom: 24px;
 }
 .page-heading h1 {
-  font-size: 25px;
+  font-size: 27px;
   font-weight: 650;
   letter-spacing: 0.5px;
 }
 .page-heading p {
   color: #8c96a2;
-  font-size: 12px;
+  font-size: 15px;
   margin-top: 9px;
   line-height: 1.6;
 }
 .app-footer {
-  font-size: 10px;
+  font-size: 12px;
   color: #adb5be;
   display: flex;
   justify-content: space-between;
@@ -625,9 +693,10 @@ small {
 }
 .card {
   background: white;
-  border: 1px solid var(--line);
+  border: 1px solid #e9edf1;
   border-radius: var(--radius);
   overflow: hidden;
+  box-shadow: 0 6px 22px #26354808;
 }
 .card-header {
   display: flex;
@@ -662,16 +731,16 @@ table {
   white-space: nowrap;
 }
 th {
-  padding: 14px 21px;
+  padding: 14px 20px;
   font-size: 11px;
   font-weight: 500;
   color: #8b96a2;
-  background: #fcfcfd;
+  background: #f8fafb;
   border-bottom: 1px solid #f1f3f5;
 }
 td {
-  padding: 19px 21px;
-  border-bottom: 1px solid #f2f4f6;
+  padding: 17px 20px;
+  border-bottom: 1px solid #edf0f3;
   color: #65717f;
 }
 tr:last-child td {
@@ -689,7 +758,7 @@ td small {
   margin-top: 6px;
 }
 tbody tr:hover {
-  background: #fffdfa;
+  background: #fffaf7;
 }
 .truncate {
   max-width: 240px;
@@ -1235,6 +1304,20 @@ tbody tr:hover {
 .settings-list dd {
   margin: 0;
   color: #6e7c8c;
+}
+.tk-account-form {
+  padding: 24px 30px 4px;
+  border-top: 1px solid var(--line);
+}
+.tk-account-form h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+.tk-account-form .form-help {
+  margin: 8px 0 20px;
+}
+.tk-account-form .form-actions {
+  margin-top: 20px;
 }
 .channel-actions {
   padding: 24px 30px;
@@ -1909,6 +1992,221 @@ tbody tr:hover {
   }
   .form-actions .button {
     flex: 1;
+  }
+}
+/* Consistent, readable type scale for the complete admin workspace. */
+body {
+  font-size: 15px;
+  line-height: 1.55;
+}
+label,
+.checkbox {
+  font-size: 14px;
+}
+small,
+td small,
+.brand.light small,
+.brand small,
+.channel-card small,
+.org-line small,
+.timeline small,
+.user-id small,
+.story-card small {
+  font-size: 13px;
+}
+.eyebrow {
+  font-size: 12px;
+}
+.sidebar {
+  width: 248px;
+}
+.main-shell {
+  margin-left: 248px;
+}
+.sidebar nav button.nav-link,
+.logout-button,
+.breadcrumb,
+.topbar-actions,
+.user-info b,
+.button,
+.text-link {
+  font-size: 15px;
+}
+.user-info span,
+.mode-indicator,
+.tiny-tag {
+  font-size: 14px;
+}
+.workspace-label,
+.nav-group-toggle,
+.nav-group-label {
+  font-size: 15px;
+}
+.sidebar nav button.nav-link {
+  font-size: 15px;
+}
+.brand small,
+.channel-card small {
+  font-size: 14px;
+}
+.channel-card b {
+  font-size: 15px;
+}
+.tiny-tag {
+  font-size: 13px;
+}
+.page-content {
+  padding: 30px 36px 36px;
+}
+.page-heading h1 {
+  font-size: 27px;
+}
+.page-heading p,
+.demo-banner {
+  font-size: 15px;
+}
+.app-footer,
+.card-header p,
+.welcome-banner > div > span,
+.welcome-banner p,
+.welcome-banner .button,
+.stat-top,
+.stat-card strong small,
+.stat-card p,
+.table-wrap table,
+th,
+td,
+td b,
+.badge,
+.workflow-step > span,
+.workflow-step b,
+.workflow-step p,
+.workflow-card .notice,
+.completed-note,
+.notice,
+.loading-line,
+.empty strong,
+.empty p,
+.search-input input,
+.toolbar select,
+.pagination,
+.form-error,
+.form-help,
+.detail-grid dt,
+.detail-grid dd,
+.timeline b,
+.timeline p,
+.org-line b,
+.side-help > p,
+.help-item b,
+.help-item p,
+.role-pill,
+.checkbox,
+.policy-meta,
+.channel-header p,
+.settings-list > div,
+.channel-actions p,
+.account-profile > p,
+.user-id code,
+.password-form > p,
+.toast-message,
+.login-form > .muted,
+.login-form > .notice,
+.login-form label,
+.login-security,
+.login-bottom,
+.story-card span,
+.story-features,
+.story-footer {
+  font-size: 13px;
+}
+.badge,
+.role-pill {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.page-heading p,
+.notice,
+.form-help,
+.side-help > p,
+.help-item p,
+.channel-actions p,
+.empty p {
+  line-height: 1.65;
+}
+@media (min-width: 781px) and (max-width: 1250px) {
+  .sidebar {
+    width: 224px;
+  }
+  .main-shell {
+    margin-left: 224px;
+  }
+  .page-content {
+    padding: 28px 24px 32px;
+  }
+}
+@media (max-width: 780px) {
+  .sidebar,
+  .sidebar.open {
+    width: 268px;
+  }
+  .main-shell {
+    margin-left: 0;
+  }
+  .page-content {
+    padding: 22px 16px 28px;
+  }
+  .page-heading {
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .page-heading h1 {
+    font-size: 24px;
+  }
+  .page-heading p {
+    font-size: 14px;
+    margin-top: 6px;
+  }
+  .page-heading .button {
+    font-size: 13px;
+  }
+  .stat-top,
+  .stat-card p,
+  .app-footer,
+  .pagination,
+  .org-line b,
+  .org-line small {
+    font-size: 13px;
+  }
+  .app-footer {
+    padding: 16px;
+  }
+  .app-footer span:last-child {
+    display: none;
+  }
+  .card-header p {
+    display: block;
+  }
+  .org-line b {
+    font-size: 14px;
+  }
+  .org-line small {
+    max-width: 100%;
+    line-height: 1.55;
+  }
+  .channel-header {
+    padding: 22px 18px;
+  }
+  .settings-list {
+    padding: 8px 18px;
+  }
+  .settings-list > div {
+    padding: 17px 0;
+    font-size: 14px;
+  }
+  .channel-actions {
+    padding: 20px 18px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

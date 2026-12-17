@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { sharedLoginBody } from '../../shared/shared220-auth.mjs';
 const source = (await readFile(new URL('../src/api.js', import.meta.url), 'utf8')).replaceAll(
   'import.meta.env.VITE_API_BASE',
   '"/api/v1"',
@@ -37,6 +38,16 @@ test('Bearer authentication is sent only from the locally verified session', asy
   await api.get('/auth/me');
   assert.equal(calls[0][1].headers.Authorization, 'Bearer test-token');
   assert.equal(calls[0][1].cache, 'no-store');
+});
+test('no standalone bearer is sent when discovering or signing into a shared backend', async () => {
+  reset();
+  api.saveSession({ token: 'standalone-token' });
+  await api.get('/public/config');
+  await api.post('/auth/login', sharedLoginBody(' worker ', ' synthetic '));
+  assert.equal(calls[1][0], '/api/v1/auth/login');
+  assert.equal(calls[1][1].method, 'POST');
+  assert.deepEqual(JSON.parse(calls[1][1].body), { username: 'worker', password: ' synthetic ' });
+  assert.ok(calls.every(([, init]) => !Object.hasOwn(init.headers, 'Authorization')));
 });
 test('401 clears local login and notifies the application', async () => {
   reset();
@@ -87,4 +98,18 @@ test('query parameters are encoded rather than concatenated from search text', (
     api.query({ search: '云A&status=CANCELLED', page: 1, status: '' }),
     'search=%E4%BA%91A%26status%3DCANCELLED&page=1',
   );
+});
+
+test('late private reads and old 401 responses cannot cross a login change', async () => {
+  for (const status of [200,401]) {
+    reset();
+    api.saveSession({token:'synthetic-old'});
+    let release;
+    globalThis.fetch = () => new Promise(resolve => { release = resolve; });
+    const oldRequest = api.get('/sessions/private-session');
+    api.saveSession({token:'synthetic-new'});
+    release(new Response(JSON.stringify({items:['old account only']}), {status}));
+    await assert.rejects(oldRequest, err => err.code === 'AUTH_CHANGED');
+    assert.equal(api.session().token, 'synthetic-new');
+  }
 });

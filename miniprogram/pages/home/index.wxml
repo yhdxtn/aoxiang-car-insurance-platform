@@ -1,47 +1,59 @@
-<view wx:if="{{mode === 'demo'}}" class="demo-banner">
-  演示环境 · 报价与订单均为演示数据
-</view>
 <view class="page home-page">
-  <view class="car-entry" data-type="CAR" bindtap="start">
-    <view class="vehicle-spot vehicle-spot-car">
-      <image class="vehicle-logo vehicle-logo-large" src="/assets/vehicle/car.png" mode="aspectFit" />
+  <view class="home-content">
+    <view class="home-heading">{{shared ? '泰康车险' : '选择车型'}}</view>
+    <view class="car-entry" data-type="CAR" bindtap="start" aria-role="button" aria-label="家用车，{{shared && !quoteReady ? '暂未开放' : '开始报价'}}" hover-class="entry-pressed">
+      <view class="hero-aura" aria-hidden="true"></view>
+      <view class="road-line" aria-hidden="true"></view>
+      <image class="hero-art" src="/assets/vehicle/sedan-studio.svg" mode="aspectFit" aria-hidden="true" />
+      <view class="hero-info">
+        <view class="entry-title">家用车</view>
+        <view class="hero-action">{{shared && !quoteReady ? '暂未开放' : '开始报价'}}</view>
+      </view>
     </view>
-    <view class="grow">
-      <view class="entry-title">家用车</view>
-      <view class="entry-subtitle">资料识别，轻松获取报价方案</view>
+    <view class="entry-grid" wx:if="{{!shared || motorcycleReady}}">
+      <view wx:if="{{!shared}}" class="small-entry truck-entry" data-type="TRUCK" bindtap="start" aria-role="button" aria-label="货车报价" hover-class="entry-pressed">
+        <view class="entry-title">货车</view>
+        <image class="tile-art" src="/assets/vehicle/truck-studio.svg" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <view class="small-entry moto-entry {{shared ? 'workbench-moto' : ''}}" data-type="MOTORCYCLE" bindtap="start" aria-role="button" aria-label="{{shared ? '泰康普通二轮摩托车，交强险报价' : '摩托车，人工办理'}}" hover-class="entry-pressed">
+        <view class="entry-title">摩托车</view>
+        <view wx:if="{{shared}}" class="moto-subtitle">普通二轮 · 交强险报价</view>
+        <image class="tile-art" src="/assets/vehicle/moto-studio.svg" mode="aspectFit" aria-hidden="true" />
+      </view>
     </view>
-    <view class="entry-arrow">→</view>
+  <view wx:if="{{offline}}" class="error-box">当前网络未连接，恢复网络后将自动重试。</view>
+  <view wx:if="{{configState === 'error'}}" class="error-box">
+    {{configError}}
+    <view class="text-link" bindtap="retryConfig">重新连接服务</view>
   </view>
-  <view class="entry-grid">
-    <view class="small-entry" data-type="TRUCK" bindtap="start">
-      <view class="vehicle-spot"><image class="vehicle-logo" src="/assets/vehicle/truck.png" mode="aspectFit" /></view>
-      <view class="entry-title">货车</view>
-      <view class="entry-subtitle">按车辆资料核验可报范围</view>
-      <view class="entry-corner">↗</view>
-    </view>
-    <view class="small-entry" data-type="MOTORCYCLE" bindtap="start">
-      <view class="vehicle-spot"><image class="vehicle-logo" src="/assets/vehicle/motorcycle.png" mode="aspectFit" /></view>
-      <view class="entry-title">摩托车</view>
-      <view class="entry-subtitle">专属人工客服协助办理</view>
-      <view class="entry-corner">↗</view>
-    </view>
+  <view wx:if="{{developerConnection}}" class="connection-panel">
+    <text>{{developerConnection === 'local' ? '本机代理 · 仅查历史' : '正式服务'}}</text>
+    <button wx:if="{{sessionState === 'guest'}}" class="connection-button" bindtap="chooseConnection">{{developerConnection === 'local' ? '切回正式服务' : '连接本机只读服务'}}</button>
+    <text wx:elif="{{developerConnection === 'local'}}">退出登录后可切换</text>
   </view>
-  <view class="service-promise">
-    <text>✓ 专业车险服务</text>
-    <text>✓ 资料授权保护</text>
-    <text>✓ 人工服务</text>
+  <view wx:if="{{!offline && configState === 'loading'}}" class="loading">正在连接服务…</view>
+  <view wx:if="{{sessionState === 'shared'}}" class="record-panel">
+    <view class="record-mark" aria-hidden="true"><view class="paper-icon"></view></view>
+    <view class="record-copy"><view class="record-title">报价与订单</view></view>
+    <button class="record-login" bindtap="resume">查看记录</button>
   </view>
-  <view wx:if="{{error}}" class="error-box">
-    {{error}}
-    <view class="text-link" bindtap="load">点击重新连接</view>
-  </view>
-  <view wx:if="{{loading}}" class="loading">正在连接服务…</view>
-  <view wx:if="{{!loggedIn && !loading}}" class="card login-hint">
-    <view>
-      <view class="entry-title">你的专属投保记录</view>
-      <view class="muted small">登录后，继续报价和查看订单</view>
+  <view wx:if="{{sessionState === 'guest'}}" class="record-panel">
+    <view class="record-mark" aria-hidden="true"><view class="paper-icon"></view></view>
+    <view class="record-copy">
+      <view class="record-title">我的报价</view>
+      <view wx:if="{{authNotice}}" class="auth-notice">{{authNotice}}</view>
     </view>
-    <button class="btn-secondary btn-small" bindtap="login">登录</button>
+    <button class="record-login" bindtap="login">登录查看</button>
+  </view>
+  <view wx:if="{{sessionState === 'loading' && !sessions.length}}" class="loading">正在加载最近记录…</view>
+  <view wx:if="{{sessionState === 'error'}}" class="error-box">
+    最近办理记录未刷新：{{sessionError}}
+    <view class="text-link" bindtap="retrySessions">重试加载记录</view>
+  </view>
+  <view wx:if="{{sessionState === 'ready' && !sessions.length}}" class="record-panel">
+    <view class="record-mark" aria-hidden="true"><view class="paper-icon"></view></view>
+    <view class="record-copy"><view class="record-title">我的报价</view></view>
+    <text class="record-empty">暂无记录</text>
   </view>
   <view wx:if="{{sessions.length}}">
     <view class="section-title">继续上次办理</view>
@@ -54,15 +66,16 @@
     >
       <view class="between">
         <text class="entry-title">
-          {{item.vehicle.plateNo || item.typeLabel + '报价'}}
+          {{item.title}}
         </text>
         <text class="status-pill">{{item.statusLabel}}</text>
       </view>
       <view class="between muted small">
         <text>{{item.formattedTime}}</text>
-        <text>继续办理 →</text>
+        <text>继续办理</text>
       </view>
     </view>
   </view>
   <view class="home-footer">报价以保险公司最终核保结果为准</view>
+  </view>
 </view>

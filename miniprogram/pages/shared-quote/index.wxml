@@ -1,0 +1,110 @@
+<view class="page">
+  <view wx:if="{{busy && !ready}}" class="loading">正在读取报价资料…</view>
+  <view wx:if="{{!ready && error}}" class="error-box">{{error}}</view>
+  <block wx:if="{{ready}}">
+    <view wx:if="{{pending}}" class="card stack">
+      <text>上一笔提交尚待核实，请按原编号查询。</text>
+      <button class="btn-secondary" bindtap="refresh" disabled="{{busy}}">查询原报价</button>
+    </view>
+    <block wx:if="{{detail}}">
+      <view class="card stack">
+        <view class="between"><text class="heading">{{detail.label}}</text><text>{{detail.modeLabel}}</text></view>
+        <view class="key-value"><text class="key">平台编号</text><text class="value">{{detail.id}}</text></view>
+        <text wx:if="{{detail.outcomeCode}}">处理结果：{{detail.outcomeCode}}</text>
+        <block wx:if="{{detail.status === 'QUOTED'}}">
+          <text>保司总保费</text><text class="money">{{detail.totalPremium}}</text>
+          <text wx:if="{{detail.insurerQuoteReference}}">保司报价号：{{detail.insurerQuoteReference}}</text>
+        </block>
+        <button wx:if="{{!pending}}" class="btn-plain" bindtap="refresh" disabled="{{busy}}">查询原单状态</button>
+      </view>
+      <view wx:if="{{detail.status === 'WAITING_WEB_COVERAGE' && !pending}}" class="card stack">
+        <text class="title">本车险种目录</text>
+        <view wx:if="{{catalogError}}" class="error-box">{{catalogError}}</view>
+        <block wx:else>
+          <text>含交强险{{detail.mode === 'FULL' ? '、车损险' : ''}}，不含驾乘险</text>
+          <view wx:for="{{choices}}" wx:key="code">
+            <view class="caption between">
+              <text class="grow">{{item.name}}</text>
+              <text wx:if="{{item.recommendedLabel}}">本单建议：{{item.recommendedLabel}}</text>
+            </view>
+            <picker disabled="{{busy}}" range="{{item.options}}" data-index="{{index}}" bindchange="chooseCoverage">
+              <view class="field-input between"><text>{{item.selected || '请选择'}}</text><text>›</text></view>
+            </picker>
+          </view>
+          <button class="btn-primary" bindtap="submitCoverage" disabled="{{busy}}">确认目录并计算保费</button>
+        </block>
+      </view>
+      <button wx:if="{{!pending}}" class="btn-secondary" bindtap="independent" disabled="{{busy}}">新建独立报价</button>
+    </block>
+    <block wx:elif="{{!pending}}">
+      <view class="card stack">
+        <view wx:if="{{personal}}" class="title">我的泰康报价</view>
+        <view wx:else class="between">
+          <text class="title">报价组织</text>
+          <picker range="{{organizations}}" range-key="name" disabled="{{busy}}" bindchange="changeOrganization">
+            <view class="text-link">{{org.name}} ›</view>
+          </picker>
+        </view>
+        <picker range="{{accounts}}" range-key="accountCode" disabled="{{busy || !accounts.length}}" bindchange="changeAccount">
+          <view class="field-input between">
+            <text>{{account.accountCode || (accounts.length ? '选择泰康报价账号' : '暂无可用账号')}}</text><text>›</text>
+          </view>
+        </picker>
+        <view class="mode-row">
+          <button wx:for="{{modes}}" wx:key="*this" class="{{mode === item ? 'active' : ''}}" disabled="{{busy}}" data-mode="{{item}}" bindtap="changeMode">{{modeLabels[index]}}</button>
+        </view>
+      </view>
+      <view wx:if="{{drafts.length}}" class="card stack">
+        <text class="title">已保存资料</text>
+        <button class="entry" wx:for="{{drafts}}" wx:key="id" data-id="{{item.id}}" bindtap="openDraft" disabled="{{busy}}">
+          <text>{{item.id}}</text><text>版本 {{item.version}} ›</text>
+        </button>
+      </view>
+      <view wx:if="{{allowOcr}}" class="card stack">
+        <view class="between"><text class="title">证件识别</text><text wx:if="{{images}}">已识别 {{images}} 张</text></view>
+        <text wx:if="{{!version || dirty}}">请先保存草稿，再选择证件。</text>
+        <button class="btn-secondary" bindtap="recognize" disabled="{{busy || stale || !version || dirty}}">选择证件图片</button>
+        <view wx:for="{{candidates}}" wx:key="index" class="between">
+          <view class="grow">
+            <view class="caption">图 {{item.source}} · {{item.label}}{{item.review ? ' · 待核对' : ''}}</view>
+            <text>{{item.preview || '请手动补录'}}</text>
+          </view>
+          <button wx:if="{{item.preview}}" class="btn-small btn-plain" bindtap="adopt" data-index="{{index}}" disabled="{{busy || stale}}">采用</button>
+        </view>
+      </view>
+      <view class="card stack">
+        <view class="between"><text class="title">核对车辆和人员资料</text><text wx:if="{{version}}">版本 {{version}}</text></view>
+        <block wx:for="{{fields}}" wx:key="key">
+          <view class="between entry-field" wx:if="{{expanded || index < 12}}">
+            <text class="caption">{{item.label}}</text>
+            <input class="grow" maxlength="300" data-key="{{item.key}}" value="{{form[item.key] || ''}}"
+              disabled="{{busy || stale}}" placeholder="{{item.key === 'registrationDate' || item.key === 'issueDate' ? 'YYYY-MM-DD' : '请填写'}}" bindinput="input" />
+          </view>
+        </block>
+        <button class="more" bindtap="toggleMore">{{expanded ? '收起补充资料' : '补充车主与投保人资料'}}</button>
+        <text wx:if="{{stale}}" class="error-box">资料可能已变化，请重新打开草稿核对。</text>
+        <text wx:if="{{message}}" class="toast-line">{{message}}</text>
+        <button class="btn-plain" bindtap="saveDraft" disabled="{{busy || stale}}">保存资料</button>
+        <button class="btn-primary" disabled="{{busy || stale || !account}}" bindtap="prepare">{{dirty || !version ? '保存并确认建单' : '确认创建泰康原单'}}</button>
+      </view>
+      <view wx:if="{{attempts.length}}" class="card stack">
+        <text class="title">{{personal ? '我的报价记录' : '本组织报价记录'}}</text>
+        <button class="entry" wx:for="{{attempts}}" wx:key="id" data-id="{{item.id}}" bindtap="showAttempt" disabled="{{busy}}">
+          <text>{{item.id}}</text><text>查询 ›</text>
+        </button>
+      </view>
+    </block>
+    <view wx:if="{{error}}" class="error-box feedback">{{error}}</view>
+  </block>
+</view>
+<view wx:if="{{showPrivacy}}" class="privacy-mask">
+  <view class="card stack">
+    <text class="title">选择证件前请确认</text>
+    <text>选择的证件将用于识别车辆和人员资料。</text>
+    <text class="text-link" bindtap="openPrivacyContract">查看隐私保护指引</text>
+    <view class="toolbar">
+      <button class="btn-plain" bindtap="rejectPrivacy">暂不同意</button>
+      <button class="btn-primary" id="quote-privacy" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="acceptPrivacy">同意并继续</button>
+    </view>
+  </view>
+</view>

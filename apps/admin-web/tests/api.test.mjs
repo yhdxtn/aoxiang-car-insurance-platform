@@ -8,6 +8,7 @@ const source = (await readFile(new URL('../src/api.js', import.meta.url), 'utf8'
 const api = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 let store, calls;
 function reset() {
+  api.invalidateCache();
   store = new Map();
   calls = [];
   globalThis.sessionStorage = {
@@ -24,12 +25,54 @@ function reset() {
     });
   };
 }
+test('repeat safe GETs reuse a short-lived response without sharing mutable objects', async () => {
+  reset();
+  const first = await api.get('/organizations');
+  first.items.push({ id: 'local-only' });
+  const second = await api.get('/organizations');
+  assert.equal(calls.length, 1);
+  assert.deepEqual(second.items, []);
+});
+test('mutations invalidate cached reads before the next request', async () => {
+  reset();
+  await api.get('/orders?page=1');
+  await api.patch('/orders/order-1/status', { status: 'PROCESSING' });
+  await api.get('/orders?page=1');
+  assert.equal(calls.length, 3);
+});
+test('cached data is cleared when the authenticated session changes', async () => {
+  reset();
+  api.saveSession({ token: 'first-token', user: { id: 'first-user' } });
+  await api.get('/organizations');
+  api.saveSession({ token: 'second-token', user: { id: 'second-user' } });
+  await api.get('/organizations');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0][1].headers.Authorization, 'Bearer first-token');
+  assert.equal(calls[1][1].headers.Authorization, 'Bearer second-token');
+});
 test('raw JSON page objects are returned without assuming a data envelope', async () => {
   reset();
   const page = await api.get('/orders?page=1&size=20');
   assert.equal(page.page, 1);
   assert.deepEqual(page.items, []);
   assert.equal(calls[0][0], '/api/v1/orders?page=1&size=20');
+});
+
+test('shared 220 reads always revalidate on the backend instead of reusing cached permission results', async () => {
+  reset();
+  api.saveSession({ token: 'synthetic-shared', backendMode: 'shared220' });
+  await api.get('/shared220/admin/platform/orders?page=0&size=20');
+  await api.get('/shared220/admin/platform/orders?page=0&size=20');
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(([url, options]) => url.startsWith('/api/v1/shared220/') && options.method === 'GET'));
+});
+
+test('backend discovery and login never forward a token saved for the previous backend', async () => {
+  reset();
+  api.saveSession({ token: 'synthetic-old-local' });
+  await api.get('/public/config', { cacheTtl: 0 });
+  await api.post('/auth/login', { username: 'synthetic', password: 'synthetic' });
+  assert.ok(calls.every(([, options]) => !('Authorization' in options.headers)));
 });
 test('Bearer authentication is sent only from the locally verified session', async () => {
   reset();
@@ -87,4 +130,18 @@ test('query parameters are encoded rather than concatenated from search text', (
     api.query({ search: '云A&status=CANCELLED', page: 1, status: '' }),
     'search=%E4%BA%91A%26status%3DCANCELLED&page=1',
   );
+});
+
+test('late private reads and old 401 responses cannot cross a login change', async () => {
+  for (const status of [200,401]) {
+    reset();
+    api.saveSession({token:'synthetic-old'});
+    let release;
+    globalThis.fetch = () => new Promise(resolve => { release = resolve; });
+    const oldRequest = api.get('/sessions/private-session');
+    api.saveSession({token:'synthetic-new'});
+    release(new Response(JSON.stringify({items:['old account only']}), {status}));
+    await assert.rejects(oldRequest, err => err.code === 'AUTH_CHANGED');
+    assert.equal(api.session().token, 'synthetic-new');
+  }
 });

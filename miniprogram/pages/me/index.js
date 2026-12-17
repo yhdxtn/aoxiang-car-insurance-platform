@@ -3,6 +3,7 @@ const auth = require('../../utils/auth')
 const fmt = require('../../utils/format')
 Page({
   data: {
+    shared: false,
     loading: false,
     error: '',
     user: null,
@@ -22,6 +23,24 @@ Page({
     this.load()
   },
   async load() {
+    this.setData({ shared: api.isShared(), showPassword: false })
+    if (api.isShared()) {
+      const owner = api.token()
+      this.setData({ user: null, loading: true, error: '', mode: 'live' })
+      try {
+        const user = await api.get('/auth/me')
+        if (owner !== api.token()) return
+        if (!api.sharedPrincipal(user)) throw api.invalidResponse()
+        getApp().globalData.user = user
+        this.setData({
+          user: { name: user.displayName || user.username || '用户', orgName: user.workbenchCustomer ? '' : user.primaryOrganization?.name || '' },
+          roleLabel: user.workbenchCustomer ? '个人工作台' : user.tenant.name || '租户成员',
+          canManage: false, canViewCustomers: false, canViewSessions: false,
+        })
+      } catch (error) { auth.handleError(this, error) }
+      finally { this.setData({ loading: false }) }
+      return
+    }
     if (!api.token()) {
       this.setData({ user: null, balance: 0 })
       return
@@ -79,6 +98,10 @@ Page({
     auth.ensureLogin()
   },
   openInfo(event) {
+    if (api.isShared()) {
+      wx.navigateTo({ url: '/pages/shared-history/index' })
+      return
+    }
     if (auth.ensureLogin())
       wx.navigateTo({
         url: '/pages/info/index?type=' + event.currentTarget.dataset.type,

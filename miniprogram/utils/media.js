@@ -1,21 +1,62 @@
 const config = require('../config')
 const api = require('./api')
 const ALLOWED_EXT = /\.(jpe?g|png|webp)$/i
+const fileIssue = (text) => Object.assign(new Error(text), { pickerKind: 'FILE' })
 function validateFile(file) {
-  if (!file || !file.path) throw new Error('没有读取到图片，请重新选择')
+  if (!file || !file.path) throw fileIssue('没有读取到图片，请重新选择')
   if (file.size > config.maxImageBytes)
-    throw new Error('单张图片不能超过 10MB，请压缩后上传')
+    throw fileIssue('单张图片不能超过 10MB，请压缩后上传')
   if (
     file.type &&
     !['image', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)
   )
-    throw new Error('只支持 JPG、PNG 和 WEBP 图片')
+    throw fileIssue('只支持 JPG、PNG 和 WEBP 图片')
   // 相册临时路径可能没有后缀；聊天文件的真实文件名存在时明确校验扩展名。
   if (file.name && /\.[^.]+$/.test(file.name) && !ALLOWED_EXT.test(file.name))
-    throw new Error('请使用 JPG、PNG 或 WEBP 图片')
+    throw fileIssue('请使用 JPG、PNG 或 WEBP 图片')
   return file
 }
-function authorize() {
+// Never forward raw errMsg: SDK messages may contain a file path or account data.
+function pickerError(source, stage, details = {}) {
+  const errno = details && details.errno != null && /^-?\d{1,8}$/.test(String(details.errno)) ? Number(details.errno) : null
+  const msg = String(details?.errMsg || details?.message || '').toLowerCase()
+  const chat = source === 'CHAT' || source === 'WEB'
+  const camera = source === 'CAMERA'
+  const name = chat ? (source === 'WEB' ? '本地文件' : '聊天文件') : camera ? '相机' : '相册'
+  const apiName = stage === 'privacy' ? 'requirePrivacyAuthorize' : chat ? 'chooseMessageFile' : 'chooseMedia'
+  function fail(kind, message, settings = false) {
+    return Object.assign(new Error(message), { pickerKind: kind, settings, ref: apiName + (errno === null ? '' : ' · ' + errno) })
+  }
+  if (stage === 'picker' && (errno === 112 || /not declared in the privacy/.test(msg))) {
+    const missing = chat ? '选中的文件' : '选中的照片或视频信息'
+    const action = source === 'CHAT' ? '从微信聊天选图' : source === 'WEB' ? '从电脑选图' : camera ? '拍照' : '从相册选图'
+    const error = fail('DECLARATION', action + '暂不可用：小程序的「' + missing + '」隐私声明尚未生效。无需修改手机权限，可先手动填写。')
+    error.offerAlbum = source === 'CHAT' && !desktopPicker() && typeof wx.chooseMedia === 'function'
+    return error
+  }
+  if ([112,101100,1025,101101].includes(errno) || /not declared in the privacy|appid privacy api banned/.test(msg))
+    return fail('DECLARATION', '微信暂未允许小程序使用此选图功能。无需修改手机权限，可先手动填写。')
+  if (errno === 101102 || /privacy permission is not authorized/.test(msg))
+    return fail('PRIVACY', '还没有同意小程序隐私保护指引，请重新选择资料并查看指引。')
+  if (stage === 'picker' && (errno === 1 || (errno === null && /(?:^|:\s*fail\s+|^fail\s+)(?:cancel|canceled|cancelled|取消)[.!。\s]*$/i.test(msg))))
+    return Object.assign(fail('CANCEL', ''), { cancelled: true })
+  if (stage === 'privacy') return fail('PRIVACY', '本次未完成隐私授权。要选择资料，请重试并在微信提示中确认。')
+  if (!chat) {
+    let denied = errno === 3 || /system permission denied|auth denied by system/.test(msg)
+    if (!denied && (errno === 103 || /auth.*den(?:y|ied)|permission denied/.test(msg))) {
+      try {
+        const state = wx.getAppAuthorizeSetting?.()
+        denied = state?.[camera ? 'cameraAuthorized' : 'albumAuthorized'] === 'denied'
+      } catch (_) {}
+    }
+    if (denied) return fail('SYSTEM', camera ? '微信无法使用相机。请在手机设置中允许微信使用相机，再点拍摄。' :
+      '微信无法使用照片。请在手机设置中允许微信访问要上传的照片，再重新选择。', typeof wx.openAppAuthorizeSetting === 'function')
+  }
+  if (errno === 103 || errno === 104 || /auth.*den(?:y|ied)/.test(msg))
+    return fail('AUTHORIZE', name + '授权未完成，请重新选择；也可以改用其他图片来源。')
+  return fail('PICKER', name + '未打开，请重试或改用其他图片来源。')
+}
+function authorize(source) {
   return new Promise((resolve, reject) => {
     if (!wx.requirePrivacyAuthorize) {
       resolve()
@@ -23,29 +64,22 @@ function authorize() {
     }
     wx.requirePrivacyAuthorize({
       success: resolve,
-      fail: () =>
-        reject(
-          Object.assign(new Error('请同意隐私保护指引后选择资料图片'), {
-            cancelled: true,
-          }),
-        ),
+      fail: (details) => reject(pickerError(source, 'privacy', details)),
     })
   })
 }
-function cancelled(error) {
-  return error && /cancel|取消/.test(error.errMsg || error.message || '')
-}
 async function chooseImages(source) {
-  await authorize()
+  await authorize(source)
   return new Promise((resolve, reject) => {
-    const fail = (error) => {
-      if (cancelled(error)) resolve([])
-      else reject(new Error('无法选择图片，请检查微信权限后重试'))
+    const fail = (details) => {
+      const error = pickerError(source, 'picker', details)
+      if (error.cancelled) resolve([])
+      else reject(error)
     }
     if (source === 'CHAT' || source === 'WEB') {
       if (!wx.chooseMessageFile) {
         reject(
-          new Error(
+          fileIssue(
             source === 'WEB'
               ? '当前开发环境不支持电脑选图，请使用微信开发者工具或手机上传'
               : '当前微信版本暂不支持聊天选图，请更新微信或使用相册',
@@ -75,6 +109,10 @@ async function chooseImages(source) {
         fail,
       })
     } else {
+      if (typeof wx.chooseMedia !== 'function') {
+        reject(fileIssue('当前微信不支持此选图方式，请更新微信或从聊天记录选择图片。'))
+        return
+      }
       wx.chooseMedia({
         count: 4,
         mediaType: ['image'],
@@ -100,12 +138,15 @@ async function chooseImages(source) {
     }
   })
 }
-function selectSource() {
+function desktopPicker() {
   let platform = ''
   try {
-    platform = wx.getSystemInfoSync ? wx.getSystemInfoSync().platform : ''
+    platform = wx.getDeviceInfo?.().platform || wx.getSystemInfoSync?.().platform || ''
   } catch (_) {}
-  const desktop = ['devtools', 'windows', 'mac', 'macos'].includes(platform)
+  return ['devtools', 'windows', 'mac', 'macos'].includes(platform)
+}
+function selectSource() {
+  const desktop = desktopPicker()
   const itemList = desktop
     ? ['从本地选择 / 拖入图片', '从微信聊天记录选择图片']
     : ['从本地相册选择', '从微信群 / 聊天记录选择', '拍摄照片']

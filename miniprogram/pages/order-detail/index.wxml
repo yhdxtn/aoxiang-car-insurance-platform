@@ -1,6 +1,3 @@
-<view wx:if="{{order.demo}}" class="demo-banner">
-  演示订单 · 不代表真实投保或出单
-</view>
 <view class="page">
   <view wx:if="{{loading}}" class="loading">正在加载订单详情…</view>
   <view wx:if="{{error}}" class="error-box">
@@ -8,13 +5,17 @@
     <view class="text-link" bindtap="load">点击重试</view>
   </view>
   <block wx:if="{{order}}">
+    <view wx:if="{{order.demo}}" class="notice demo-order-notice">
+      此为模拟申请记录，不代表真实投保、保险公司核价、付款或正式保单。
+    </view>
     <view class="detail-hero">
       <view class="status-icon">
         {{order.status === 'COMPLETED' ? '✓' : '◷'}}
       </view>
-      <view class="heading">{{order.statusLabel}}</view>
+      <view class="heading">{{order.demo ? '模拟申请' : order.statusLabel}}</view>
       <view class="small muted">
-        {{order.status === 'COMPLETED' ? '工作人员已核实并录入保单信息' :
+        {{order.demo ? '此记录仅用于流程验证，不代表真实办理进度' :
+        order.status === 'COMPLETED' ? '工作人员已核实并录入保单信息' :
         order.status === 'CANCELLED' ? '此申请已取消，历史资料仍可查看' :
         '投保申请已记录，客服将跟进办理'}}
       </view>

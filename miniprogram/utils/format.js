@@ -86,10 +86,27 @@ function order(item) {
     formattedPremium: premiumPending ? '待人工核价' : money(item.totalPremium),
   })
 }
+function quoteReference(item) {
+  if (!item || typeof item.id !== 'string' || !item.id) return null
+  // Only use the supplier's quote reference. Order numbers, policy numbers,
+  // request keys and the internal quote ID are NOT substitutes.
+  const supplierQuoteRef = typeof item.supplierQuoteRef === 'string' ? item.supplierQuoteRef.trim() : ''
+  return {
+    id: item.id,
+    supplierQuoteRef,
+    supplierLabel: item.demo === true || /^FIXTURE[-_:]/i.test(supplierQuoteRef)
+      ? '保司报价编号（测试）' : '保司报价编号',
+    revision: item.revision || null,
+    statusLabel: statusLabels[item.status] || item.status,
+  }
+}
 function quote(item) {
   return Object.assign({}, item, {
+    reference: quoteReference(item),
     statusLabel:
-      item.status === 'PROCESSING'
+      item.status === 'QUOTED' && item.demo
+        ? '模拟报价'
+        : item.status === 'PROCESSING'
         ? '报价处理中'
         : statusLabels[item.status] || item.status,
     formattedPremium: money(item.totalPremium),
@@ -110,4 +127,5 @@ module.exports = {
   yuanFromWan,
   order,
   quote,
+  quoteReference,
 }

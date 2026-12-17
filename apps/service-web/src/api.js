@@ -11,11 +11,12 @@ export function saveSession(value) {
   value ? sessionStorage.setItem(KEY, JSON.stringify(value)) : sessionStorage.removeItem(KEY);
 }
 export class ApiError extends Error {
-  constructor(message, status, code, fields) {
+  constructor(message, status, code, fields, existingQuoteId) {
     super(message);
     this.status = status;
     this.code = code;
     this.fields = fields;
+    this.existingQuoteId = existingQuoteId;
   }
 }
 export function query(values) {
@@ -37,7 +38,8 @@ export async function request(
   try {
     const token = session()?.token;
     const headers = { Accept: raw ? 'image/*' : 'application/json' };
-    if (token) headers.Authorization = `Bearer ${token}`;
+    const publicRequest = ['/public/config', '/public/health', '/public/ready', '/auth/login'].includes(path);
+    if (token && !publicRequest) headers.Authorization = `Bearer ${token}`;
     if (body !== undefined && !(body instanceof FormData))
       headers['Content-Type'] = 'application/json';
     const response = await fetch(`${API_BASE}${path}`, {
@@ -47,7 +49,12 @@ export async function request(
       signal: controller.signal,
       cache: 'no-store',
     });
-    if (response.status === 401) {
+    const requireSameLogin = () => {
+      if (session()?.token !== token)
+        throw new ApiError('登录状态已变化，请重新查看会话。', 0, 'AUTH_CHANGED');
+    };
+    requireSameLogin();
+    if (response.status === 401 && token && !publicRequest) {
       saveSession(null);
       window.dispatchEvent(new Event('tk:unauthorized'));
     }
@@ -61,10 +68,12 @@ export async function request(
         response.status,
         err.code,
         err.fieldErrors,
+        err.existingQuoteId,
       );
     }
-    if (raw) return response.blob();
-    return response.status === 204 ? {} : await response.json();
+    const value = raw ? await response.blob() : response.status === 204 ? {} : await response.json();
+    requireSameLogin();
+    return value;
   } catch (error) {
     if (error.name === 'AbortError')
       throw new ApiError('请求已取消或超时，请先刷新查看处理结果。', 0, 'TIMEOUT');

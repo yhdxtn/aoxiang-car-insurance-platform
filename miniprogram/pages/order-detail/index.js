@@ -4,6 +4,10 @@ const fmt = require('../../utils/format')
 Page({
   data: { loading: true, error: '', order: null, history: [] },
   onLoad(options) {
+    if (api.isShared()) {
+      wx.redirectTo({ url: '/pages/shared-history/index' })
+      return
+    }
     this.id = options.id
     this.load()
   },

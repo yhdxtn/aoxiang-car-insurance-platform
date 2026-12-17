@@ -26,7 +26,7 @@ export const statuses = {
   ONLINE: '已登录',
   ERROR: '检查失败',
   VERIFICATION_REQUIRED: '需要人工验证',
-  DEMO: '演示模式',
+  DEMO: '未连接',
   NOT_CHECKED: '尚未检查',
   READY: '待检查',
 };

@@ -1,0 +1,36 @@
+.page { padding-bottom: calc(100rpx + env(safe-area-inset-bottom)); }
+.title { font-size: 32rpx; font-weight: 650; }
+.caption { color: #56606b; }
+.mode-row { display: flex; gap: 12rpx; }
+.mode-row button {
+  flex: 1 0 auto;
+  padding: 18rpx 10rpx;
+  font-size: 26rpx;
+  color: #606771;
+  background: #f6f7f9;
+}
+.mode-row .active { color: #a3400b; background: var(--soft); }
+.entry, .more {
+  background: #fff;
+  font-weight: 500;
+  color: #aa501c;
+  padding: 8rpx 0;
+}
+.entry { display: flex; justify-content: space-between; align-items: center; gap: 22rpx; }
+.entry text:first-child { text-align: left; flex: 1; min-width: 0; color: #3f4b5a; word-break: break-all; }
+.entry-field { border-bottom: 2rpx solid #f2f3f5; padding: 12rpx 0; }
+.entry-field input { text-align: right; height: 60rpx; }
+.feedback { position: sticky; bottom: 24rpx; font-size: 28rpx; }
+.privacy-mask {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.42);
+  display: flex;
+  align-items: flex-end;
+  padding: 20rpx;
+}
+.privacy-mask .card { width: 100%; margin-bottom: env(safe-area-inset-bottom); }

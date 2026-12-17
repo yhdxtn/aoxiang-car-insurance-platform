@@ -24,6 +24,8 @@ const firstLevelAgents = computed(() =>
   agentUsers.value.filter((u) => Number(u.agentLevel) === 1 && u.enabled && u.id !== form.value?.id),
 );
 const orgNames = computed(() => Object.fromEntries(orgs.value.map((o) => [o.id, o.name])));
+const accountLabel = (user) =>
+  !user.username || String(user.username).startsWith('wx_') ? '微信登录' : user.username;
 const orderedOrgs = computed(() => {
   const rows = [];
   const seen = new Set();
@@ -250,8 +252,7 @@ onMounted(() => reload());
                   <span class="avatar soft">{{ u.name?.slice(0, 1) }}</span>
                   <div>
                     <b>{{ u.name }}</b
-                    ><small>{{ u.username || '微信用户' }}</small
-                    ><small class="copy-id" :title="u.id">ID: {{ u.id }}</small>
+                    ><small>{{ accountLabel(u) }}</small>
                   </div>
                 </div>
               </td>
